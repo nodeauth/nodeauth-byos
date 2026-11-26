@@ -1,6 +1,6 @@
 [package]
 name = "nodeauth/nodeauth-worker"
-version = "3.0.7"
+version = "3.0.8"
 description = "NodeAuth 2FA Server for Wasmer Edge"
 
 [dependencies]
