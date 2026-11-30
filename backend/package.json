@@ -1,6 +1,6 @@
 {
   "name": "nodeauth-backend-worker",
-  "version": "3.0.8",
+  "version": "3.0.9",
   "description": "NodeAuth Backend Runtime Dependencies (Distribution Version)",
   "private": true,
   "type": "module",
@@ -28,11 +28,13 @@
     "esbuild": "0.28.2",
     "undici": "7.30.1",
     "brace-expansion": "5.0.12",
+    "minimatch": "11.0.10",
     "ws": "8.21.0"
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true,
     "esbuild@0.28.2": true,
+    "fsevents@2.3.3": false,
     "workerd@1.20261019.1": true
   }
 }

@@ -87996,7 +87996,8 @@ var nodeAssetsFetch = async (request, options) => {
       ".json": "application/json",
       ".wasm": "application/wasm",
       ".webmanifest": "application/manifest+json",
-      ".woff2": "font/woff2"
+      ".woff2": "font/woff2",
+      ".txt": "text/plain; charset=utf-8"
     };
     let cacheControl = "public, max-age=3600";
     if (url.pathname.startsWith("/assets/")) {

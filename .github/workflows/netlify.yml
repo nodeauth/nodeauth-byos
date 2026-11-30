@@ -40,6 +40,8 @@ jobs:
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
       - name: Inject Commit Hash & Platform
+        env:
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
         run: node scripts/inject_vars.js --platform=netlify
 
       - name: Install Dependencies
@@ -51,6 +53,7 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
 
       - name: Success Notification
         run: echo "🚀 NodeAuth deployed successfully to Netlify!"

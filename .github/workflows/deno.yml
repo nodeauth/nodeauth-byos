@@ -40,6 +40,8 @@ jobs:
           DENO_ORG: ${{ secrets.DENO_ORG }}
 
       - name: Inject Commit Hash & Platform
+        env:
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
         run: node scripts/inject_vars.js --platform=deno
 
       - name: Update Deno Configuration

@@ -39,6 +39,8 @@ jobs:
           EDGEONE_PAGES_PROJECT_NAME: ${{ secrets.EDGEONE_PAGES_PROJECT_NAME }}
 
       - name: Inject Commit Hash & Platform
+        env:
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
         run: node scripts/inject_vars.js --platform=edgeone
 
       - name: Deploy to EdgeOne
@@ -47,6 +49,7 @@ jobs:
         env:
           EDGEONE_PAGES_TOKEN: ${{ secrets.EDGEONE_PAGES_TOKEN }}
           EDGEONE_PAGES_PROJECT_NAME: ${{ secrets.EDGEONE_PAGES_PROJECT_NAME }}
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
 
       - name: Success Notification
         run: echo "🚀 NodeAuth deployed successfully to EdgeOne!"

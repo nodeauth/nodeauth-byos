@@ -86,6 +86,8 @@ jobs:
           command: d1 execute ${{ secrets.CLOUDFLARE_D1_DATABASE_NAME || 'nodeauth-db' }} --remote --file=backend/schema.sql
 
       - name: Inject Commit Hash & Platform
+        env:
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
         run: node scripts/inject_vars.js --platform=cloudflare
 
       - name: Generate Secret List
@@ -188,6 +190,7 @@ jobs:
           secrets: ${{ steps.secret_list.outputs.secrets }}
         env:
           NODEAUTH_LICENSE: ${{ secrets.NODEAUTH_LICENSE }}
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
           OAUTH_ALLOW_ALL: ${{ secrets.OAUTH_ALLOW_ALL || 'false' }}

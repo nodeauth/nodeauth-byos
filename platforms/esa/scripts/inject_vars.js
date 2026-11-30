@@ -51,12 +51,14 @@ const platform = detectPlatform();
 
 const injectCommitOnly = process.argv.includes('--inject-commit-only');
 const injectPlatformOnly = process.argv.includes('--inject-platform-only');
+const robotsAllowed = String(process.env.NODEAUTH_ROBOTS_ALLOWED || '').trim().toLowerCase() === 'true';
 
 console.log(`💉 Injecting variables:`);
 if (!injectPlatformOnly) console.log(`   - Commit: ${commitHash}`);
 if (!injectCommitOnly) {
     console.log(`   - Platform: ${platform.name}`);
     console.log(`   - Icon Suffix: ${platform.suffix}`);
+    console.log(`   - Robots: ${robotsAllowed ? 'Allow: /' : 'Disallow: /'}`);
 }
 
 function replaceInDir(dir, replacements) {
@@ -127,6 +129,18 @@ searchPaths.forEach(distPath => {
     console.log(`🔍 Scanning: ${path.relative(process.cwd(), distPath)}`);
     replaceInDir(distPath, replacements);
 });
+
+if (!injectCommitOnly) {
+    const frontendDistPath = path.join(rootDir, 'frontend/dist');
+    if (fs.existsSync(frontendDistPath)) {
+        const robotsPath = path.join(frontendDistPath, 'robots.txt');
+        const robotsContent = robotsAllowed
+            ? 'User-agent: *\nAllow: /\n'
+            : 'User-agent: *\nDisallow: /\n';
+        fs.writeFileSync(robotsPath, robotsContent, 'utf8');
+        console.log(`   ✅ Updated: ${path.relative(process.cwd(), robotsPath)} (${robotsAllowed ? 'Allow: /' : 'Disallow: /'})`);
+    }
+}
 
 if (platform.suffix === 'esa') {
     const safeEnv = {};

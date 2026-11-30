@@ -40,6 +40,8 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       - name: Inject Commit Hash & Platform
+        env:
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
         run: node scripts/inject_vars.js --platform=vercel
 
       - name: Deploy to Vercel
@@ -48,6 +50,7 @@ jobs:
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          NODEAUTH_ROBOTS_ALLOWED: ${{ secrets.NODEAUTH_ROBOTS_ALLOWED || vars.NODEAUTH_ROBOTS_ALLOWED || 'false' }}
 
       - name: Success Notification
         run: echo "🚀 NodeAuth deployed successfully to Vercel!"

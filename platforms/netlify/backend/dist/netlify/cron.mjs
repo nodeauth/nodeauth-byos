@@ -712,9 +712,9 @@ function __runInitializers(thisArg, initializers, value) {
 function __propKey(x2) {
   return typeof x2 === "symbol" ? x2 : "".concat(x2);
 }
-function __setFunctionName(f3, name2, prefix) {
+function __setFunctionName(f3, name2, prefix2) {
   if (typeof name2 === "symbol") name2 = name2.description ? "[".concat(name2.description, "]") : "";
-  return Object.defineProperty(f3, "name", { configurable: true, value: prefix ? "".concat(prefix, " ", name2) : name2 });
+  return Object.defineProperty(f3, "name", { configurable: true, value: prefix2 ? "".concat(prefix2, " ", name2) : name2 });
 }
 function __metadata(metadataKey, metadataValue) {
   if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(metadataKey, metadataValue);
@@ -1500,11 +1500,11 @@ var require_utils = __commonJS({
       return new Date(date3.getTime() + date3.getTimezoneOffset() * 6e4);
     }
     function getParametersValue(parameters, name2, defaultValue) {
-      var _a3;
+      var _a2;
       if (parameters instanceof Object === false) {
         return defaultValue;
       }
-      return (_a3 = parameters[name2]) !== null && _a3 !== void 0 ? _a3 : defaultValue;
+      return (_a2 = parameters[name2]) !== null && _a2 !== void 0 ? _a2 : defaultValue;
     }
     function bufferToHexCodes(inputBuffer, inputOffset = 0, inputLength = inputBuffer.byteLength - inputOffset, insertSpace = false) {
       let result = "";
@@ -1943,8 +1943,8 @@ var require_build2 = __commonJS({
     var OCTET_STRING_NAME = "OCTET STRING";
     var BIT_STRING_NAME = "BIT STRING";
     function HexBlock(BaseClass) {
-      var _a4;
-      return _a4 = class Some extends BaseClass {
+      var _a3;
+      return _a3 = class Some extends BaseClass {
         get valueHex() {
           return this.valueHexView.slice().buffer;
         }
@@ -1989,7 +1989,7 @@ var require_build2 = __commonJS({
             valueHex: pvtsutils__namespace.Convert.ToHex(this.valueHexView)
           };
         }
-      }, _a4.NAME = "hexBlock", _a4;
+      }, _a3.NAME = "hexBlock", _a3;
     }
     var LocalBaseBlock = class {
       static blockName() {
@@ -2029,10 +2029,10 @@ var require_build2 = __commonJS({
     ValueBlock.NAME = "valueBlock";
     var LocalIdentificationBlock = class extends HexBlock(LocalBaseBlock) {
       constructor({ idBlock = {} } = {}) {
-        var _a4, _b, _c, _d;
+        var _a3, _b, _c, _d;
         super();
         if (idBlock) {
-          this.isHexOnly = (_a4 = idBlock.isHexOnly) !== null && _a4 !== void 0 ? _a4 : false;
+          this.isHexOnly = (_a3 = idBlock.isHexOnly) !== null && _a3 !== void 0 ? _a3 : false;
           this.valueHexView = idBlock.valueHex ? pvtsutils__namespace.BufferSourceConverter.toUint8Array(idBlock.valueHex) : EMPTY_VIEW;
           this.tagClass = (_b = idBlock.tagClass) !== null && _b !== void 0 ? _b : -1;
           this.tagNumber = (_c = idBlock.tagNumber) !== null && _c !== void 0 ? _c : -1;
@@ -2197,9 +2197,9 @@ var require_build2 = __commonJS({
     LocalIdentificationBlock.NAME = "identificationBlock";
     var LocalLengthBlock = class extends LocalBaseBlock {
       constructor({ lenBlock = {} } = {}) {
-        var _a4, _b, _c;
+        var _a3, _b, _c;
         super();
-        this.isIndefiniteForm = (_a4 = lenBlock.isIndefiniteForm) !== null && _a4 !== void 0 ? _a4 : false;
+        this.isIndefiniteForm = (_a3 = lenBlock.isIndefiniteForm) !== null && _a3 !== void 0 ? _a3 : false;
         this.longFormUsed = (_b = lenBlock.longFormUsed) !== null && _b !== void 0 ? _b : false;
         this.length = (_c = lenBlock.length) !== null && _c !== void 0 ? _c : 0;
       }
@@ -2381,7 +2381,7 @@ var require_build2 = __commonJS({
     };
     BaseBlock.NAME = "BaseBlock";
     function prepareIndefiniteForm(baseBlock) {
-      var _a4;
+      var _a3;
       if (baseBlock instanceof typeStore.Constructed) {
         for (const value of baseBlock.valueBlock.value) {
           if (prepareIndefiniteForm(value)) {
@@ -2389,7 +2389,7 @@ var require_build2 = __commonJS({
           }
         }
       }
-      return !!((_a4 = baseBlock.lenBlock) === null || _a4 === void 0 ? void 0 : _a4.isIndefiniteForm);
+      return !!((_a3 = baseBlock.lenBlock) === null || _a3 === void 0 ? void 0 : _a3.isIndefiniteForm);
     }
     var BaseStringBlock = class extends BaseBlock {
       getValue() {
@@ -4487,7 +4487,7 @@ ${values.join("\n")}` : `${blockName} :`;
       typeStore.Duration = _a$1;
     })();
     Duration.NAME = "Duration";
-    var _a3;
+    var _a2;
     var TIME = class extends Utf8String {
       constructor(parameters = {}) {
         super(parameters);
@@ -4495,9 +4495,9 @@ ${values.join("\n")}` : `${blockName} :`;
         this.idBlock.tagNumber = 14;
       }
     };
-    _a3 = TIME;
+    _a2 = TIME;
     (() => {
-      typeStore.TIME = _a3;
+      typeStore.TIME = _a2;
     })();
     TIME.NAME = "TIME";
     var Any = class {
@@ -5230,10 +5230,10 @@ var require_helper = __commonJS({
       }
     }
     function isTypeOfArray(target) {
-      var _a3;
+      var _a2;
       if (target) {
         const proto = Object.getPrototypeOf(target);
-        if (((_a3 = proto === null || proto === void 0 ? void 0 : proto.prototype) === null || _a3 === void 0 ? void 0 : _a3.constructor) === Array) {
+        if (((_a2 = proto === null || proto === void 0 ? void 0 : proto.prototype) === null || _a2 === void 0 ? void 0 : _a2.constructor) === Array) {
           return true;
         }
         return isTypeOfArray(proto);
@@ -5439,16 +5439,16 @@ var require_decorators = __commonJS({
       } else {
         schema = storage_1.schemaStorage.get(target.constructor);
       }
-      const copyOptions = Object.assign({}, options);
-      if (typeof copyOptions.type === "number" && !copyOptions.converter) {
+      const copyOptions2 = Object.assign({}, options);
+      if (typeof copyOptions2.type === "number" && !copyOptions2.converter) {
         const defaultConverter = converters.defaultConverter(options.type);
         if (!defaultConverter) {
           throw new Error(`Cannot get default converter for property '${propertyKey}' of ${target.constructor.name}`);
         }
-        copyOptions.converter = defaultConverter;
+        copyOptions2.converter = defaultConverter;
       }
-      copyOptions.raw = options.raw;
-      schema.items[propertyKey] = copyOptions;
+      copyOptions2.raw = options.raw;
+      schema.items[propertyKey] = copyOptions2;
     };
     exports2.AsnProp = AsnProp;
   }
@@ -5668,8 +5668,8 @@ var require_parser = __commonJS({
         }
       }
       static processPrimitiveSchemaItem(asn1SchemaValue, schemaItem, schemaItemType) {
-        var _a3;
-        const converter = (_a3 = schemaItem.converter) !== null && _a3 !== void 0 ? _a3 : (0, helper_1.isConvertible)(schemaItemType) ? new schemaItemType() : null;
+        var _a2;
+        const converter = (_a2 = schemaItem.converter) !== null && _a2 !== void 0 ? _a2 : (0, helper_1.isConvertible)(schemaItemType) ? new schemaItemType() : null;
         if (!converter) {
           throw new Error("Converter is empty");
         }
@@ -6111,17 +6111,17 @@ var require_ip_converter = __commonJS({
       }
       static parseCIDR(text4) {
         const [addr, prefixStr] = text4.split("/");
-        const prefix = parseInt(prefixStr, 10);
+        const prefix2 = parseInt(prefixStr, 10);
         if (this.isIPv4(addr)) {
-          if (prefix < 0 || prefix > 32) {
+          if (prefix2 < 0 || prefix2 > 32) {
             throw new Error("Invalid IPv4 prefix length");
           }
-          return [this.parseIPv4(addr), prefix];
+          return [this.parseIPv4(addr), prefix2];
         } else {
-          if (prefix < 0 || prefix > 128) {
+          if (prefix2 < 0 || prefix2 > 128) {
             throw new Error("Invalid IPv6 prefix length");
           }
-          return [this.parseIPv6(addr), prefix];
+          return [this.parseIPv6(addr), prefix2];
         }
       }
       static decodeIP(value) {
@@ -6165,9 +6165,9 @@ var require_ip_converter = __commonJS({
       }
       static fromString(text4) {
         if (text4.includes("/")) {
-          const [addr, prefix] = this.parseCIDR(text4);
+          const [addr, prefix2] = this.parseCIDR(text4);
           const maskBytes = new Uint8Array(addr.length);
-          let bitsLeft = prefix;
+          let bitsLeft = prefix2;
           for (let i2 = 0; i2 < maskBytes.length; i2++) {
             if (bitsLeft >= 8) {
               maskBytes[i2] = 255;
@@ -8173,8 +8173,8 @@ var require_Reflect = __commonJS({
               keys.push(key);
             }
           }
-          for (var _a3 = 0, parentKeys_1 = parentKeys; _a3 < parentKeys_1.length; _a3++) {
-            var key = parentKeys_1[_a3];
+          for (var _a2 = 0, parentKeys_1 = parentKeys; _a2 < parentKeys_1.length; _a2++) {
+            var key = parentKeys_1[_a2];
             var hasKey = set.has(key);
             if (!hasKey) {
               set.add(key);
@@ -12378,8 +12378,8 @@ var require_registry2 = __commonJS({
     var dependency_container_1 = require_dependency_container();
     function registry(registrations = []) {
       return function(target) {
-        registrations.forEach((_a3) => {
-          var { token, options } = _a3, provider = tslib_1.__rest(_a3, ["token", "options"]);
+        registrations.forEach((_a2) => {
+          var { token, options } = _a2, provider = tslib_1.__rest(_a2, ["token", "options"]);
           return dependency_container_1.instance.register(token, provider, options);
         });
         return target;
@@ -12546,12 +12546,12 @@ var require_instance_per_container_caching_factory = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     function instancePerContainerCachingFactory(factoryFunc) {
-      const cache = /* @__PURE__ */ new WeakMap();
+      const cache2 = /* @__PURE__ */ new WeakMap();
       return (dependencyContainer) => {
-        let instance = cache.get(dependencyContainer);
+        let instance = cache2.get(dependencyContainer);
         if (instance == void 0) {
           instance = factoryFunc(dependencyContainer);
-          cache.set(dependencyContainer, instance);
+          cache2.set(dependencyContainer, instance);
         }
         return instance;
       };
@@ -14017,7 +14017,7 @@ var require_x509_cjs = __commonJS({
         return obj;
       }
     };
-    var _a3;
+    var _a2;
     var CryptoProvider = class _CryptoProvider {
       static isCryptoKeyPair(data) {
         return data && data.privateKey && data.publicKey;
@@ -14027,7 +14027,7 @@ var require_x509_cjs = __commonJS({
       }
       constructor() {
         this.items = /* @__PURE__ */ new Map();
-        this[_a3] = "CryptoProvider";
+        this[_a2] = "CryptoProvider";
         if (typeof self !== "undefined" && typeof crypto !== "undefined") {
           this.set(_CryptoProvider.DEFAULT, crypto);
         } else if (typeof global !== "undefined" && global.crypto && global.crypto.subtle) {
@@ -14080,7 +14080,7 @@ var require_x509_cjs = __commonJS({
         return this;
       }
     };
-    _a3 = Symbol.toStringTag;
+    _a2 = Symbol.toStringTag;
     CryptoProvider.DEFAULT = "default";
     var cryptoProvider = new CryptoProvider();
     var OID_REGEX = /^[0-2](?:\.[1-9][0-9]*)+$/;
@@ -14182,13 +14182,13 @@ var require_x509_cjs = __commonJS({
         }).join("+")).join(", ");
       }
       toJSON() {
-        var _a4;
+        var _a3;
         const json3 = [];
         for (const rdn of this.asn) {
           const jsonItem = {};
           for (const attr of rdn) {
             const type = this.getName(attr.type) || attr.type;
-            (_a4 = jsonItem[type]) !== null && _a4 !== void 0 ? _a4 : jsonItem[type] = [];
+            (_a3 = jsonItem[type]) !== null && _a3 !== void 0 ? _a3 : jsonItem[type] = [];
             jsonItem[type].push(attr.value.anyValue ? `#${pvtsutils.Convert.ToHex(attr.value.anyValue)}` : attr.value.toString());
           }
           json3.push(jsonItem);
@@ -14293,10 +14293,10 @@ var require_x509_cjs = __commonJS({
         return asn1Schema.AsnConvert.serialize(this.asn);
       }
       async getThumbprint(...args) {
-        var _a4;
+        var _a3;
         let crypto10;
         let algorithm = "SHA-1";
-        if (args.length >= 1 && !((_a4 = args[0]) === null || _a4 === void 0 ? void 0 : _a4.subtle)) {
+        if (args.length >= 1 && !((_a3 = args[0]) === null || _a3 === void 0 ? void 0 : _a3.subtle)) {
           algorithm = args[0] || algorithm;
           crypto10 = args[1] || cryptoProvider.get();
         } else {
@@ -14611,11 +14611,11 @@ var require_x509_cjs = __commonJS({
         }
       }
       static encodeStruct(pem) {
-        var _a4;
+        var _a3;
         const upperCaseType = pem.type.toLocaleUpperCase();
         const res = [];
         res.push(`-----BEGIN ${upperCaseType}-----`);
-        if ((_a4 = pem.headers) === null || _a4 === void 0 ? void 0 : _a4.length) {
+        if ((_a3 = pem.headers) === null || _a3 === void 0 ? void 0 : _a3.length) {
           for (const header of pem.headers) {
             res.push(`${header.key}: ${header.value}`);
           }
@@ -14763,10 +14763,10 @@ var require_x509_cjs = __commonJS({
         }
       }
       async getThumbprint(...args) {
-        var _a4;
+        var _a3;
         let crypto10;
         let algorithm = "SHA-1";
-        if (args.length >= 1 && !((_a4 = args[0]) === null || _a4 === void 0 ? void 0 : _a4.subtle)) {
+        if (args.length >= 1 && !((_a3 = args[0]) === null || _a3 === void 0 ? void 0 : _a3.subtle)) {
           algorithm = args[0] || algorithm;
           crypto10 = args[1] || cryptoProvider.get();
         } else {
@@ -15024,14 +15024,14 @@ var require_x509_cjs = __commonJS({
     ExtensionFactory.items = /* @__PURE__ */ new Map();
     var CertificatePolicyExtension = class extends Extension {
       constructor(...args) {
-        var _a4;
+        var _a3;
         if (pvtsutils.BufferSourceConverter.isBufferSource(args[0])) {
           super(args[0]);
           const asnPolicies = asn1Schema.AsnConvert.parse(this.value, asn1X509__namespace.CertificatePolicies);
           this.policies = asnPolicies.map((o) => o.policyIdentifier);
         } else {
           const policies = args[0];
-          const critical = (_a4 = args[1]) !== null && _a4 !== void 0 ? _a4 : false;
+          const critical = (_a3 = args[1]) !== null && _a3 !== void 0 ? _a3 : false;
           const value = new asn1X509__namespace.CertificatePolicies(policies.map((o) => new asn1X509__namespace.PolicyInformation({ policyIdentifier: o })));
           super(asn1X509__namespace.id_ce_certificatePolicies, critical, asn1Schema.AsnConvert.serialize(value));
           this.policies = policies;
@@ -15047,7 +15047,7 @@ var require_x509_cjs = __commonJS({
     ExtensionFactory.register(asn1X509__namespace.id_ce_certificatePolicies, CertificatePolicyExtension);
     var CRLDistributionPointsExtension2 = class extends Extension {
       constructor(...args) {
-        var _a4;
+        var _a3;
         if (pvtsutils.BufferSourceConverter.isBufferSource(args[0])) {
           super(args[0]);
         } else if (Array.isArray(args[0]) && typeof args[0][0] === "string") {
@@ -15063,7 +15063,7 @@ var require_x509_cjs = __commonJS({
           const value = new asn1X509__namespace.CRLDistributionPoints(args[0]);
           super(asn1X509__namespace.id_ce_cRLDistributionPoints, args[1], asn1Schema.AsnConvert.serialize(value));
         }
-        (_a4 = this.distributionPoints) !== null && _a4 !== void 0 ? _a4 : this.distributionPoints = [];
+        (_a3 = this.distributionPoints) !== null && _a3 !== void 0 ? _a3 : this.distributionPoints = [];
       }
       onInit(asn) {
         super.onInit(asn);
@@ -15073,10 +15073,10 @@ var require_x509_cjs = __commonJS({
       toTextObject() {
         const obj = this.toTextObjectWithoutValue();
         obj["Distribution Point"] = this.distributionPoints.map((dp) => {
-          var _a4;
+          var _a3;
           const dpObj = {};
           if (dp.distributionPoint) {
-            dpObj[""] = (_a4 = dp.distributionPoint.fullName) === null || _a4 === void 0 ? void 0 : _a4.map((name2) => new GeneralName(name2).toString()).join(", ");
+            dpObj[""] = (_a3 = dp.distributionPoint.fullName) === null || _a3 === void 0 ? void 0 : _a3.map((name2) => new GeneralName(name2).toString()).join(", ");
           }
           if (dp.reasons) {
             dpObj["Reasons"] = dp.reasons.toString();
@@ -15092,7 +15092,7 @@ var require_x509_cjs = __commonJS({
     CRLDistributionPointsExtension2.NAME = "CRL Distribution Points";
     var AuthorityInfoAccessExtension = class extends Extension {
       constructor(...args) {
-        var _a4, _b, _c, _d;
+        var _a3, _b, _c, _d;
         if (pvtsutils.BufferSourceConverter.isBufferSource(args[0])) {
           super(args[0]);
         } else if (args[0] instanceof asn1X509__namespace.AuthorityInfoAccessSyntax) {
@@ -15107,7 +15107,7 @@ var require_x509_cjs = __commonJS({
           addAccessDescriptions(value, params, asn1X509__namespace.id_ad_caRepository, "caRepository");
           super(asn1X509__namespace.id_pe_authorityInfoAccess, args[1], asn1Schema.AsnConvert.serialize(value));
         }
-        (_a4 = this.ocsp) !== null && _a4 !== void 0 ? _a4 : this.ocsp = [];
+        (_a3 = this.ocsp) !== null && _a3 !== void 0 ? _a3 : this.ocsp = [];
         (_b = this.caIssuers) !== null && _b !== void 0 ? _b : this.caIssuers = [];
         (_c = this.timeStamping) !== null && _c !== void 0 ? _c : this.timeStamping = [];
         (_d = this.caRepository) !== null && _d !== void 0 ? _d : this.caRepository = [];
@@ -15245,14 +15245,14 @@ var require_x509_cjs = __commonJS({
     Attribute.NAME = "Attribute";
     var ChallengePasswordAttribute = class extends Attribute {
       constructor(...args) {
-        var _a4;
+        var _a3;
         if (pvtsutils.BufferSourceConverter.isBufferSource(args[0])) {
           super(args[0]);
         } else {
           const value = new asnPkcs9__namespace.ChallengePassword({ printableString: args[0] });
           super(asnPkcs9__namespace.id_pkcs9_at_challengePassword, [asn1Schema.AsnConvert.serialize(value)]);
         }
-        (_a4 = this.password) !== null && _a4 !== void 0 ? _a4 : this.password = "";
+        (_a3 = this.password) !== null && _a3 !== void 0 ? _a3 : this.password = "";
       }
       onInit(asn) {
         super.onInit(asn);
@@ -15270,7 +15270,7 @@ var require_x509_cjs = __commonJS({
     ChallengePasswordAttribute.NAME = "Challenge Password";
     var ExtensionsAttribute = class extends Attribute {
       constructor(...args) {
-        var _a4;
+        var _a3;
         if (pvtsutils.BufferSourceConverter.isBufferSource(args[0])) {
           super(args[0]);
         } else {
@@ -15281,7 +15281,7 @@ var require_x509_cjs = __commonJS({
           }
           super(asnPkcs9__namespace.id_pkcs9_at_extensionRequest, [asn1Schema.AsnConvert.serialize(value)]);
         }
-        (_a4 = this.items) !== null && _a4 !== void 0 ? _a4 : this.items = [];
+        (_a3 = this.items) !== null && _a3 !== void 0 ? _a3 : this.items = [];
       }
       onInit(asn) {
         super.onInit(asn);
@@ -16246,7 +16246,7 @@ var require_x509_cjs = __commonJS({
         }, crypto10);
       }
       static async create(params, crypto10 = cryptoProvider.get()) {
-        var _a4;
+        var _a3;
         let spki;
         if (params.publicKey instanceof PublicKey) {
           spki = params.publicKey.rawData;
@@ -16268,7 +16268,7 @@ var require_x509_cjs = __commonJS({
               notBefore,
               notAfter
             }),
-            extensions: new asn1X509__namespace.Extensions(((_a4 = params.extensions) === null || _a4 === void 0 ? void 0 : _a4.map((o) => asn1Schema.AsnConvert.parse(o.rawData, asn1X509__namespace.Extension))) || []),
+            extensions: new asn1X509__namespace.Extensions(((_a3 = params.extensions) === null || _a3 === void 0 ? void 0 : _a3.map((o) => asn1Schema.AsnConvert.parse(o.rawData, asn1X509__namespace.Extension))) || []),
             subjectPublicKeyInfo: asn1Schema.AsnConvert.parse(spki, asn1X509__namespace.SubjectPublicKeyInfo)
           })
         });
@@ -16443,16 +16443,16 @@ var require_x509_cjs = __commonJS({
         return tslib.__classPrivateFieldGet(this, _X509Crl_thisUpdate, "f");
       }
       get nextUpdate() {
-        var _a4;
+        var _a3;
         if (tslib.__classPrivateFieldGet(this, _X509Crl_nextUpdate, "f") === void 0) {
-          tslib.__classPrivateFieldSet(this, _X509Crl_nextUpdate, ((_a4 = this.asn.tbsCertList.nextUpdate) === null || _a4 === void 0 ? void 0 : _a4.getTime()) || void 0, "f");
+          tslib.__classPrivateFieldSet(this, _X509Crl_nextUpdate, ((_a3 = this.asn.tbsCertList.nextUpdate) === null || _a3 === void 0 ? void 0 : _a3.getTime()) || void 0, "f");
         }
         return tslib.__classPrivateFieldGet(this, _X509Crl_nextUpdate, "f");
       }
       get entries() {
-        var _a4;
+        var _a3;
         if (!tslib.__classPrivateFieldGet(this, _X509Crl_entries, "f")) {
-          tslib.__classPrivateFieldSet(this, _X509Crl_entries, ((_a4 = this.asn.tbsCertList.revokedCertificates) === null || _a4 === void 0 ? void 0 : _a4.map((o) => new X509CrlEntry(o))) || [], "f");
+          tslib.__classPrivateFieldSet(this, _X509Crl_entries, ((_a3 = this.asn.tbsCertList.revokedCertificates) === null || _a3 === void 0 ? void 0 : _a3.map((o) => new X509CrlEntry(o))) || [], "f");
         }
         return tslib.__classPrivateFieldGet(this, _X509Crl_entries, "f");
       }
@@ -16584,7 +16584,7 @@ var require_x509_cjs = __commonJS({
     _X509Crl_tbs = /* @__PURE__ */ new WeakMap(), _X509Crl_signatureAlgorithm = /* @__PURE__ */ new WeakMap(), _X509Crl_issuerName = /* @__PURE__ */ new WeakMap(), _X509Crl_thisUpdate = /* @__PURE__ */ new WeakMap(), _X509Crl_nextUpdate = /* @__PURE__ */ new WeakMap(), _X509Crl_entries = /* @__PURE__ */ new WeakMap(), _X509Crl_extensions = /* @__PURE__ */ new WeakMap();
     var X509CrlGenerator = class {
       static async create(params, crypto10 = cryptoProvider.get()) {
-        var _a4;
+        var _a3;
         const name2 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
         const asnX509Crl = new asn1X509__namespace.CertificateList({
           tbsCertList: new asn1X509__namespace.TBSCertList({
@@ -16611,7 +16611,7 @@ var require_x509_cjs = __commonJS({
               userCertificate,
               revocationDate: new asn1X509.Time(entry.revocationDate || /* @__PURE__ */ new Date())
             });
-            if ("extensions" in entry && ((_a4 = entry.extensions) === null || _a4 === void 0 ? void 0 : _a4.length)) {
+            if ("extensions" in entry && ((_a3 = entry.extensions) === null || _a3 === void 0 ? void 0 : _a3.length)) {
               revokedCert.crlEntryExtensions = entry.extensions.map((o) => asn1Schema.AsnConvert.parse(o.rawData, asn1X509__namespace.Extension));
             } else {
               revokedCert.crlEntryExtensions = [];
@@ -18973,11 +18973,11 @@ function anumber(n) {
   if (!Number.isSafeInteger(n) || n < 0)
     throw new Error("positive integer expected, got " + n);
 }
-function abytes(b, ...lengths) {
+function abytes(b, ...lengths2) {
   if (!isBytes(b))
     throw new Error("Uint8Array expected");
-  if (lengths.length > 0 && !lengths.includes(b.length))
-    throw new Error("Uint8Array expected of length " + lengths + ", got length=" + b.length);
+  if (lengths2.length > 0 && !lengths2.includes(b.length))
+    throw new Error("Uint8Array expected of length " + lengths2 + ", got length=" + b.length);
 }
 function ahash(h2) {
   if (typeof h2 !== "function" || typeof h2.create !== "function")
@@ -19920,18 +19920,18 @@ function getAmbiguousTypes(sourceParameters, targetParameters, args) {
     const targetParameter = targetParameters[parameterIndex];
     if (sourceParameter.type === "tuple" && targetParameter.type === "tuple" && "components" in sourceParameter && "components" in targetParameter)
       return getAmbiguousTypes(sourceParameter.components, targetParameter.components, args[parameterIndex]);
-    const types5 = [sourceParameter.type, targetParameter.type];
+    const types4 = [sourceParameter.type, targetParameter.type];
     const ambiguous = (() => {
-      if (types5.includes("address") && types5.includes("bytes20"))
+      if (types4.includes("address") && types4.includes("bytes20"))
         return true;
-      if (types5.includes("address") && types5.includes("string"))
+      if (types4.includes("address") && types4.includes("string"))
         return isAddress(args[parameterIndex], { strict: false });
-      if (types5.includes("address") && types5.includes("bytes"))
+      if (types4.includes("address") && types4.includes("bytes"))
         return isAddress(args[parameterIndex], { strict: false });
       return false;
     })();
     if (ambiguous)
-      return types5;
+      return types4;
   }
   return;
 }
@@ -23014,11 +23014,11 @@ function weierstrassPoints(opts) {
     return inRange(num2, _1n5, CURVE.n);
   }
   function normPrivateKeyToScalar(key) {
-    const { allowedPrivateKeyLengths: lengths, nByteLength, wrapPrivateKey, n: N } = CURVE;
-    if (lengths && typeof key !== "bigint") {
+    const { allowedPrivateKeyLengths: lengths2, nByteLength, wrapPrivateKey, n: N } = CURVE;
+    if (lengths2 && typeof key !== "bigint") {
       if (isBytes2(key))
         key = bytesToHex2(key);
-      if (typeof key !== "string" || !lengths.includes(key.length))
+      if (typeof key !== "string" || !lengths2.includes(key.length))
         throw new Error("invalid private key");
       key = key.padStart(nByteLength * 2, "0");
     }
@@ -23498,8 +23498,8 @@ function weierstrass(curveDef) {
       const radj = rec === 2 || rec === 3 ? r2 + CURVE.n : r2;
       if (radj >= Fp2.ORDER)
         throw new Error("recovery id 2 or 3 invalid");
-      const prefix = (rec & 1) === 0 ? "02" : "03";
-      const R = Point2.fromHex(prefix + numToSizedHex(radj, Fp2.BYTES));
+      const prefix2 = (rec & 1) === 0 ? "02" : "03";
+      const R = Point2.fromHex(prefix2 + numToSizedHex(radj, Fp2.BYTES));
       const ir = invN(radj);
       const u1 = modN2(-h2 * ir);
       const u2 = modN2(s2 * ir);
@@ -26894,10 +26894,10 @@ var require_querystringify = __commonJS({
       }
       return result;
     }
-    function querystringify(obj, prefix) {
-      prefix = prefix || "";
+    function querystringify(obj, prefix2) {
+      prefix2 = prefix2 || "";
       var pairs = [], value, key;
-      if ("string" !== typeof prefix) prefix = "?";
+      if ("string" !== typeof prefix2) prefix2 = "?";
       for (key in obj) {
         if (has.call(obj, key)) {
           value = obj[key];
@@ -26910,7 +26910,7 @@ var require_querystringify = __commonJS({
           pairs.push(key + "=" + value);
         }
       }
-      return pairs.length ? prefix + pairs.join("&") : "";
+      return pairs.length ? prefix2 + pairs.join("&") : "";
     }
     exports2.stringify = querystringify;
     exports2.parse = querystring;
@@ -27782,7 +27782,7 @@ var require_ponyfill_es2018 = __commonJS({
             value: name2,
             configurable: true
           });
-        } catch (_a4) {
+        } catch (_a3) {
         }
       }
       const originalPromise = Promise;
@@ -28314,7 +28314,7 @@ var require_ponyfill_es2018 = __commonJS({
         }
         try {
           return x2._asyncIteratorImpl instanceof ReadableStreamAsyncIteratorImpl;
-        } catch (_a4) {
+        } catch (_a3) {
           return false;
         }
       }
@@ -28324,7 +28324,7 @@ var require_ponyfill_es2018 = __commonJS({
       const NumberIsNaN = Number.isNaN || function(x2) {
         return x2 !== x2;
       };
-      var _a3, _b, _c;
+      var _a2, _b, _c;
       function CreateArrayFromList(elements) {
         return elements.slice();
       }
@@ -28378,7 +28378,7 @@ var require_ponyfill_es2018 = __commonJS({
         const nextMethod = asyncIterator.next;
         return { iterator: asyncIterator, nextMethod, done: false };
       }
-      const SymbolAsyncIterator = (_c = (_a3 = Symbol.asyncIterator) !== null && _a3 !== void 0 ? _a3 : (_b = Symbol.for) === null || _b === void 0 ? void 0 : _b.call(Symbol, "Symbol.asyncIterator")) !== null && _c !== void 0 ? _c : "@@asyncIterator";
+      const SymbolAsyncIterator = (_c = (_a2 = Symbol.asyncIterator) !== null && _a2 !== void 0 ? _a2 : (_b = Symbol.for) === null || _b === void 0 ? void 0 : _b.call(Symbol, "Symbol.asyncIterator")) !== null && _c !== void 0 ? _c : "@@asyncIterator";
       function GetIterator(obj, hint = "sync", method) {
         if (method === void 0) {
           if (hint === "async") {
@@ -28432,12 +28432,12 @@ var require_ponyfill_es2018 = __commonJS({
         return new Uint8Array(buffer2);
       }
       function DequeueValue(container) {
-        const pair = container._queue.shift();
-        container._queueTotalSize -= pair.size;
+        const pair2 = container._queue.shift();
+        container._queueTotalSize -= pair2.size;
         if (container._queueTotalSize < 0) {
           container._queueTotalSize = 0;
         }
-        return pair.value;
+        return pair2.value;
       }
       function EnqueueValueWithSize(container, value, size5) {
         if (!IsNonNegativeNumber(size5) || size5 === Infinity) {
@@ -28447,8 +28447,8 @@ var require_ponyfill_es2018 = __commonJS({
         container._queueTotalSize += size5;
       }
       function PeekQueueValue(container) {
-        const pair = container._queue.peek();
-        return pair.value;
+        const pair2 = container._queue.peek();
+        return pair2.value;
       }
       function ResetQueue(container) {
         container._queue = new SimpleQueue();
@@ -29155,9 +29155,9 @@ var require_ponyfill_es2018 = __commonJS({
         return mode;
       }
       function convertByobReadOptions(options, context) {
-        var _a4;
+        var _a3;
         assertDictionary(options, context);
-        const min = (_a4 = options === null || options === void 0 ? void 0 : options.min) !== null && _a4 !== void 0 ? _a4 : 1;
+        const min = (_a3 = options === null || options === void 0 ? void 0 : options.min) !== null && _a3 !== void 0 ? _a3 : 1;
         return {
           min: convertUnsignedLongLongWithEnforceRange(min, `${context} has member 'min' that`)
         };
@@ -29414,7 +29414,7 @@ var require_ponyfill_es2018 = __commonJS({
         }
         try {
           return typeof value.aborted === "boolean";
-        } catch (_a4) {
+        } catch (_a3) {
           return false;
         }
       }
@@ -29558,12 +29558,12 @@ var require_ponyfill_es2018 = __commonJS({
         return true;
       }
       function WritableStreamAbort(stream, reason) {
-        var _a4;
+        var _a3;
         if (stream._state === "closed" || stream._state === "errored") {
           return promiseResolvedWith(void 0);
         }
         stream._writableStreamController._abortReason = reason;
-        (_a4 = stream._writableStreamController._abortController) === null || _a4 === void 0 ? void 0 : _a4.abort(reason);
+        (_a3 = stream._writableStreamController._abortController) === null || _a3 === void 0 ? void 0 : _a3.abort(reason);
         const state = stream._state;
         if (state === "closed" || state === "errored") {
           return promiseResolvedWith(void 0);
@@ -30326,7 +30326,7 @@ var require_ponyfill_es2018 = __commonJS({
         try {
           new ctor();
           return true;
-        } catch (_a4) {
+        } catch (_a3) {
           return false;
         }
       }
@@ -31228,12 +31228,12 @@ var require_ponyfill_es2018 = __commonJS({
           throw new TypeError(`${context} is not an AbortSignal.`);
         }
       }
-      function convertReadableWritablePair(pair, context) {
-        assertDictionary(pair, context);
-        const readable = pair === null || pair === void 0 ? void 0 : pair.readable;
+      function convertReadableWritablePair(pair2, context) {
+        assertDictionary(pair2, context);
+        const readable = pair2 === null || pair2 === void 0 ? void 0 : pair2.readable;
         assertRequiredField(readable, "readable", "ReadableWritablePair");
         assertReadableStream(readable, `${context} has member 'readable' that`);
-        const writable = pair === null || pair === void 0 ? void 0 : pair.writable;
+        const writable = pair2 === null || pair2 === void 0 ? void 0 : pair2.writable;
         assertRequiredField(writable, "writable", "ReadableWritablePair");
         assertWritableStream(writable, `${context} has member 'writable' that`);
         return { readable, writable };
@@ -33205,8 +33205,8 @@ var init_punycode = __esm({
       }
       return base;
     };
-    digitToBasic = function(digit, flag) {
-      return digit + 22 + 75 * Number(digit < 26) - (Number(flag != 0) << 5);
+    digitToBasic = function(digit2, flag) {
+      return digit2 + 22 + 75 * Number(digit2 < 26) - (Number(flag != 0) << 5);
     };
     adapt = function(delta, numPoints, firstTime) {
       let k = 0;
@@ -33244,16 +33244,16 @@ var init_punycode = __esm({
           if (index2 >= inputLength) {
             error("invalid-input");
           }
-          const digit = basicToDigit(input.charCodeAt(index2++));
-          if (digit >= base) {
+          const digit2 = basicToDigit(input.charCodeAt(index2++));
+          if (digit2 >= base) {
             error("invalid-input");
           }
-          if (digit > floor((maxInt - i2) / w)) {
+          if (digit2 > floor((maxInt - i2) / w)) {
             error("overflow");
           }
-          i2 += digit * w;
+          i2 += digit2 * w;
           const t2 = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
-          if (digit < t2) {
+          if (digit2 < t2) {
             break;
           }
           const baseMinusT = base - t2;
@@ -33275,12 +33275,12 @@ var init_punycode = __esm({
     };
     encode5 = function(input) {
       const output = [];
-      const codePoints = ucs2decode(input);
-      const inputLength = codePoints.length;
+      const codePoints2 = ucs2decode(input);
+      const inputLength = codePoints2.length;
       let n = initialN;
       let delta = 0;
       let bias = initialBias;
-      for (const currentValue of codePoints) {
+      for (const currentValue of codePoints2) {
         if (currentValue < 128) {
           output.push(stringFromCharCode(currentValue));
         }
@@ -33292,7 +33292,7 @@ var init_punycode = __esm({
       }
       while (handledCPCount < inputLength) {
         let m2 = maxInt;
-        for (const currentValue of codePoints) {
+        for (const currentValue of codePoints2) {
           if (currentValue >= n && currentValue < m2) {
             m2 = currentValue;
           }
@@ -33303,7 +33303,7 @@ var init_punycode = __esm({
         }
         delta += (m2 - n) * handledCPCountPlusOne;
         n = m2;
-        for (const currentValue of codePoints) {
+        for (const currentValue of codePoints2) {
           if (currentValue < n && ++delta > maxInt) {
             error("overflow");
           }
@@ -34219,23 +34219,23 @@ function createDefaultLogger(levels) {
     levelNames.set(level, levelName);
   });
   const print = (level, entry, message, ...args) => {
-    let prefix = "";
+    let prefix2 = "";
     if (entry) {
       if (entry.tnx === "server") {
-        prefix = "S: ";
+        prefix2 = "S: ";
       } else if (entry.tnx === "client") {
-        prefix = "C: ";
+        prefix2 = "C: ";
       }
       if (entry.sid) {
-        prefix = "[" + entry.sid + "] " + prefix;
+        prefix2 = "[" + entry.sid + "] " + prefix2;
       }
       if (entry.cid) {
-        prefix = "[#" + entry.cid + "] " + prefix;
+        prefix2 = "[#" + entry.cid + "] " + prefix2;
       }
     }
     message = util.format(message, ...args);
     message.split(/\r?\n/).forEach((line2) => {
-      console.log("[%s] %s %s", (/* @__PURE__ */ new Date()).toISOString().substr(0, 19).replace(/T/, " "), levelNames.get(level), prefix + line2);
+      console.log("[%s] %s %s", (/* @__PURE__ */ new Date()).toISOString().substr(0, 19).replace(/T/, " "), levelNames.get(level), prefix2 + line2);
     });
   };
   const logger3 = {};
@@ -37153,11 +37153,11 @@ function encodeWords(value, mimeWordEncoding, maxLength, encodeAll) {
   while (startIndex > 0 && !/\s/.test(value.charAt(startIndex - 1))) {
     startIndex--;
   }
-  let endIndex = lastSpecial + 1;
-  while (endIndex < value.length && !/\s/.test(value.charAt(endIndex))) {
-    endIndex++;
+  let endIndex2 = lastSpecial + 1;
+  while (endIndex2 < value.length && !/\s/.test(value.charAt(endIndex2))) {
+    endIndex2++;
   }
-  return (startIndex ? value.substr(0, startIndex) : "") + encodeWord(value.substring(startIndex, endIndex), mimeWordEncoding || "Q", maxLength) + (endIndex < value.length ? value.substr(endIndex) : "");
+  return (startIndex ? value.substr(0, startIndex) : "") + encodeWord(value.substring(startIndex, endIndex2), mimeWordEncoding || "Q", maxLength) + (endIndex2 < value.length ? value.substr(endIndex2) : "");
 }
 function buildHeaderValue(structured) {
   const paramsArray = [];
@@ -37553,8 +37553,8 @@ var init_mime_funcs = __esm({
 
 // node_modules/nodemailer/dist/esm/addressparser/index.js
 function _domainAt(address) {
-  const literal = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL.exec(address) : null;
-  return literal ? address.length - literal[1].length - 1 : address.lastIndexOf("@");
+  const literal2 = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL.exec(address) : null;
+  return literal2 ? address.length - literal2[1].length - 1 : address.lastIndexOf("@");
 }
 function _quoteLocalPart(address) {
   const lastAt = _domainAt(address);
@@ -39599,8 +39599,8 @@ var init_mime_node = __esm({
         if (!address) {
           return address;
         }
-        const literal = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL2.exec(address) : null;
-        const lastAt = literal ? address.length - literal[1].length - 1 : address.lastIndexOf("@");
+        const literal2 = address.charAt(address.length - 1) === "]" ? DOMAIN_LITERAL_TAIL2.exec(address) : null;
+        const lastAt = literal2 ? address.length - literal2[1].length - 1 : address.lastIndexOf("@");
         if (lastAt < 0) {
           return this._normalizeLocalPart(address);
         }
@@ -40652,9 +40652,9 @@ var init_dkim = __esm({
         if (!this.cache || !this.cachePath) {
           return;
         }
-        const cache = this.cache;
+        const cache2 = this.cache;
         this.cache = false;
-        cache.destroy();
+        cache2.destroy();
         fs4.unlink(this.cachePath, () => false);
       }
       createReadCache() {
@@ -41574,7 +41574,7 @@ var init_mailer = __esm({
             return callback(err);
           }
           let cidCounter = 0;
-          html = (html || "").toString().replace(/(<img\b[^<>]{0,1024} src\s{0,20}=[\s"']{0,20})(data:([^;"'<>\s]{1,255});[^"'>\s]+)/gi, (match3, prefix, dataUri, mimeType) => {
+          html = (html || "").toString().replace(/(<img\b[^<>]{0,1024} src\s{0,20}=[\s"']{0,20})(data:([^;"'<>\s]{1,255});[^"'>\s]+)/gi, (match3, prefix2, dataUri, mimeType) => {
             const cid = crypto7.randomBytes(10).toString("hex") + "@localhost";
             if (!mail.data.attachments) {
               mail.data.attachments = [];
@@ -41587,7 +41587,7 @@ var init_mailer = __esm({
               cid,
               filename: "image-" + ++cidCounter + "." + detectExtension(mimeType)
             });
-            return prefix + "cid:" + cid;
+            return prefix2 + "cid:" + cid;
           });
           mail.data.html = html;
           callback();
@@ -46637,15 +46637,15 @@ function twistedEdwards(curveDef) {
     key = ensureBytes("private key", key, len);
     const hashed = ensureBytes("hashed private key", cHash(key), 2 * len);
     const head = adjustScalarBytes2(hashed.slice(0, len));
-    const prefix = hashed.slice(len, 2 * len);
+    const prefix2 = hashed.slice(len, 2 * len);
     const scalar = modN_LE(head);
-    return { head, prefix, scalar };
+    return { head, prefix: prefix2, scalar };
   }
   function getExtendedPublicKey(key) {
-    const { head, prefix, scalar } = getPrivateScalar(key);
+    const { head, prefix: prefix2, scalar } = getPrivateScalar(key);
     const point2 = G.multiply(scalar);
     const pointBytes = point2.toRawBytes();
-    return { head, prefix, scalar, point: point2, pointBytes };
+    return { head, prefix: prefix2, scalar, point: point2, pointBytes };
   }
   function getPublicKey(privKey) {
     return getExtendedPublicKey(privKey).pointBytes;
@@ -46658,8 +46658,8 @@ function twistedEdwards(curveDef) {
     msg = ensureBytes("message", msg);
     if (prehash)
       msg = prehash(msg);
-    const { prefix, scalar, pointBytes } = getExtendedPublicKey(privKey);
-    const r2 = hashDomainToScalar(options.context, prefix, msg);
+    const { prefix: prefix2, scalar, pointBytes } = getExtendedPublicKey(privKey);
+    const r2 = hashDomainToScalar(options.context, prefix2, msg);
     const R = G.multiply(r2).toRawBytes();
     const k = hashDomainToScalar(options.context, R, pointBytes, msg);
     const s2 = modN2(r2 + k * scalar);
@@ -48595,11 +48595,11 @@ var require_receiver = __commonJS({
        * @return {(Error|RangeError)} The error
        * @private
        */
-      createError(ErrorCtor, message, prefix, statusCode, errorCode) {
+      createError(ErrorCtor, message, prefix2, statusCode, errorCode) {
         this._loop = false;
         this._errored = true;
         const err = new ErrorCtor(
-          prefix ? `Invalid WebSocket frame: ${message}` : message
+          prefix2 ? `Invalid WebSocket frame: ${message}` : message
         );
         Error.captureStackTrace(err, this.createError);
         err.code = errorCode;
@@ -51264,8 +51264,8 @@ var _getQueryParam = (url, key, multiple) => {
         if (keyIndex2 > queryIndex && /(?:^|&)[^=&]*[%+]/.test(url.slice(queryIndex + 1, keyIndex2))) break;
         if (trailingKeyCode === 61) {
           const valueIndex = keyIndex2 + key.length + 2;
-          const endIndex = url.indexOf("&", valueIndex);
-          return _decodeURI(url.slice(valueIndex, endIndex === -1 ? void 0 : endIndex));
+          const endIndex2 = url.indexOf("&", valueIndex);
+          return _decodeURI(url.slice(valueIndex, endIndex2 === -1 ? void 0 : endIndex2));
         }
         return "";
       }
@@ -52999,8 +52999,8 @@ var colorStatus = async (status) => {
   }
   return `${status}`;
 };
-async function log(fn, prefix, method, path7, status = 0, elapsed) {
-  fn(prefix === "<--" ? `${prefix} ${method} ${path7}` : `${prefix} ${method} ${path7} ${await colorStatus(status)} ${elapsed}`);
+async function log(fn, prefix2, method, path7, status = 0, elapsed) {
+  fn(prefix2 === "<--" ? `${prefix2} ${method} ${path7}` : `${prefix2} ${method} ${path7} ${await colorStatus(status)} ${elapsed}`);
 }
 var logger = (fn = console.log) => {
   return async function logger3(c, next) {
@@ -53351,13 +53351,13 @@ var serialize = (name2, value, opt) => {
 };
 
 // node_modules/hono/dist/helper/cookie/index.js
-var getCookie = (c, key, prefix) => {
+var getCookie = (c, key, prefix2) => {
   const cookie = c.req.raw.headers.get("Cookie");
   if (typeof key === "string") {
     if (!cookie) return;
     let finalKey = key;
-    if (prefix === "secure") finalKey = "__Secure-" + key;
-    else if (prefix === "host") finalKey = "__Host-" + key;
+    if (prefix2 === "secure") finalKey = "__Secure-" + key;
+    else if (prefix2 === "host") finalKey = "__Host-" + key;
     return parse(cookie, finalKey)[finalKey];
   }
   if (!cookie) return {};
@@ -59874,14 +59874,14 @@ var ExecuteResultSync = class extends QueryPromise {
   }
 };
 var SQLitePreparedQuery = class {
-  constructor(mode, executeMethod, query, cache, queryMetadata, cacheConfig) {
+  constructor(mode, executeMethod, query, cache2, queryMetadata, cacheConfig) {
     this.mode = mode;
     this.executeMethod = executeMethod;
     this.query = query;
-    this.cache = cache;
+    this.cache = cache2;
     this.queryMetadata = queryMetadata;
     this.cacheConfig = cacheConfig;
-    if (cache && cache.strategy() === "all" && cacheConfig === void 0) {
+    if (cache2 && cache2.strategy() === "all" && cacheConfig === void 0) {
       this.cacheConfig = { enable: true, autoInvalidate: true };
     }
     if (!this.cacheConfig?.enable) {
@@ -64032,11 +64032,11 @@ var MySqlDatabase = class {
 
 // node_modules/drizzle-orm/mysql-core/session.js
 var MySqlPreparedQuery = class {
-  constructor(cache, queryMetadata, cacheConfig) {
-    this.cache = cache;
+  constructor(cache2, queryMetadata, cacheConfig) {
+    this.cache = cache2;
     this.queryMetadata = queryMetadata;
     this.cacheConfig = cacheConfig;
-    if (cache && cache.strategy() === "all" && cacheConfig === void 0) {
+    if (cache2 && cache2.strategy() === "all" && cacheConfig === void 0) {
       this.cacheConfig = { enable: true, autoInvalidate: true };
     }
     if (!this.cacheConfig?.enable) {
@@ -67328,12 +67328,12 @@ var PgDatabase = class {
 
 // node_modules/drizzle-orm/pg-core/session.js
 var PgPreparedQuery = class {
-  constructor(query, cache, queryMetadata, cacheConfig) {
+  constructor(query, cache2, queryMetadata, cacheConfig) {
     this.query = query;
-    this.cache = cache;
+    this.cache = cache2;
     this.queryMetadata = queryMetadata;
     this.cacheConfig = cacheConfig;
-    if (cache && cache.strategy() === "all" && cacheConfig === void 0) {
+    if (cache2 && cache2.strategy() === "all" && cacheConfig === void 0) {
       this.cacheConfig = { enable: true, autoInvalidate: true };
     }
     if (!this.cacheConfig?.enable) {
@@ -74815,10 +74815,10 @@ init_stringify();
 var promiseCache = /* @__PURE__ */ new Map();
 var responseCache = /* @__PURE__ */ new Map();
 function getCache(cacheKey2) {
-  const buildCache = (cacheKey3, cache) => ({
-    clear: () => cache.delete(cacheKey3),
-    get: () => cache.get(cacheKey3),
-    set: (data) => cache.set(cacheKey3, data)
+  const buildCache = (cacheKey3, cache2) => ({
+    clear: () => cache2.delete(cacheKey3),
+    get: () => cache2.get(cacheKey3),
+    set: (data) => cache2.set(cacheKey3, data)
   });
   const promise = buildCache(cacheKey2, promiseCache);
   const response = buildCache(cacheKey2, responseCache);
@@ -74832,24 +74832,24 @@ function getCache(cacheKey2) {
   };
 }
 async function withCache(fn, { cacheKey: cacheKey2, cacheTime = Number.POSITIVE_INFINITY }) {
-  const cache = getCache(cacheKey2);
-  const response = cache.response.get();
+  const cache2 = getCache(cacheKey2);
+  const response = cache2.response.get();
   if (response && cacheTime > 0) {
     const age = Date.now() - response.created.getTime();
     if (age < cacheTime)
       return response.data;
   }
-  let promise = cache.promise.get();
+  let promise = cache2.promise.get();
   if (!promise) {
     promise = fn();
-    cache.promise.set(promise);
+    cache2.promise.set(promise);
   }
   try {
     const data = await promise;
-    cache.response.set({ created: /* @__PURE__ */ new Date(), data });
+    cache2.response.set({ created: /* @__PURE__ */ new Date(), data });
     return data;
   } finally {
-    cache.promise.clear();
+    cache2.promise.clear();
   }
 }
 
@@ -76556,8 +76556,8 @@ function toPrefixedMessage(message_) {
       return message_.raw;
     return bytesToHex(message_.raw);
   })();
-  const prefix = stringToHex(`${presignMessagePrefix}${size(message)}`);
-  return concat2([prefix, message]);
+  const prefix2 = stringToHex(`${presignMessagePrefix}${size(message)}`);
+  return concat2([prefix2, message]);
 }
 
 // node_modules/viem/_esm/utils/signature/hashMessage.js
@@ -76586,8 +76586,8 @@ var InvalidDomainError = class extends BaseError2 {
   }
 };
 var InvalidPrimaryTypeError = class extends BaseError2 {
-  constructor({ primaryType, types: types5 }) {
-    super(`Invalid primary type \`${primaryType}\` must be one of \`${JSON.stringify(Object.keys(types5))}\`.`, {
+  constructor({ primaryType, types: types4 }) {
+    super(`Invalid primary type \`${primaryType}\` must be one of \`${JSON.stringify(Object.keys(types4))}\`.`, {
       docsPath: "/api/glossary/Errors#typeddatainvalidprimarytypeerror",
       metaMessages: ["Check that the primary type is a key in `types`."]
     });
@@ -76608,7 +76608,7 @@ init_size();
 init_toHex();
 init_regex2();
 function validateTypedData(parameters) {
-  const { domain, message, primaryType, types: types5 } = parameters;
+  const { domain, message, primaryType, types: types4 } = parameters;
   const validateData = (struct, data) => {
     for (const param of struct) {
       const { name: name2, type } = param;
@@ -76632,23 +76632,23 @@ function validateTypedData(parameters) {
             givenSize: size(value)
           });
       }
-      const struct2 = types5[type];
+      const struct2 = types4[type];
       if (struct2) {
         validateReference(type);
         validateData(struct2, value);
       }
     }
   };
-  if (types5.EIP712Domain && domain) {
+  if (types4.EIP712Domain && domain) {
     if (typeof domain !== "object")
       throw new InvalidDomainError({ domain });
-    validateData(types5.EIP712Domain, domain);
+    validateData(types4.EIP712Domain, domain);
   }
   if (primaryType !== "EIP712Domain") {
-    if (types5[primaryType])
-      validateData(types5[primaryType], message);
+    if (types4[primaryType])
+      validateData(types4[primaryType], message);
     else
-      throw new InvalidPrimaryTypeError({ primaryType, types: types5 });
+      throw new InvalidPrimaryTypeError({ primaryType, types: types4 });
   }
 }
 function getTypesForEIP712Domain({ domain }) {
@@ -76674,7 +76674,7 @@ function validateReference(type) {
 // node_modules/viem/_esm/utils/signature/hashTypedData.js
 function hashTypedData(parameters) {
   const { domain = {}, message, primaryType } = parameters;
-  const types5 = {
+  const types4 = {
     EIP712Domain: getTypesForEIP712Domain({ domain }),
     ...parameters.types
   };
@@ -76682,43 +76682,43 @@ function hashTypedData(parameters) {
     domain,
     message,
     primaryType,
-    types: types5
+    types: types4
   });
   const parts = ["0x1901"];
   if (domain)
     parts.push(hashDomain({
       domain,
-      types: types5
+      types: types4
     }));
   if (primaryType !== "EIP712Domain")
     parts.push(hashStruct({
       data: message,
       primaryType,
-      types: types5
+      types: types4
     }));
   return keccak256(concat2(parts));
 }
-function hashDomain({ domain, types: types5 }) {
+function hashDomain({ domain, types: types4 }) {
   return hashStruct({
     data: domain,
     primaryType: "EIP712Domain",
-    types: types5
+    types: types4
   });
 }
-function hashStruct({ data, primaryType, types: types5 }) {
+function hashStruct({ data, primaryType, types: types4 }) {
   const encoded = encodeData({
     data,
     primaryType,
-    types: types5
+    types: types4
   });
   return keccak256(encoded);
 }
-function encodeData({ data, primaryType, types: types5 }) {
+function encodeData({ data, primaryType, types: types4 }) {
   const encodedTypes = [{ type: "bytes32" }];
-  const encodedValues = [hashType({ primaryType, types: types5 })];
-  for (const field of types5[primaryType]) {
+  const encodedValues = [hashType({ primaryType, types: types4 })];
+  for (const field of types4[primaryType]) {
     const [type, value] = encodeField({
-      types: types5,
+      types: types4,
       name: field.name,
       type: field.type,
       value: data[field.name]
@@ -76728,37 +76728,37 @@ function encodeData({ data, primaryType, types: types5 }) {
   }
   return encodeAbiParameters(encodedTypes, encodedValues);
 }
-function hashType({ primaryType, types: types5 }) {
-  const encodedHashType = toHex2(encodeType({ primaryType, types: types5 }));
+function hashType({ primaryType, types: types4 }) {
+  const encodedHashType = toHex2(encodeType({ primaryType, types: types4 }));
   return keccak256(encodedHashType);
 }
-function encodeType({ primaryType, types: types5 }) {
+function encodeType({ primaryType, types: types4 }) {
   let result = "";
-  const unsortedDeps = findTypeDependencies({ primaryType, types: types5 });
+  const unsortedDeps = findTypeDependencies({ primaryType, types: types4 });
   unsortedDeps.delete(primaryType);
   const deps = [primaryType, ...Array.from(unsortedDeps).sort()];
   for (const type of deps) {
-    result += `${type}(${types5[type].map(({ name: name2, type: t2 }) => `${t2} ${name2}`).join(",")})`;
+    result += `${type}(${types4[type].map(({ name: name2, type: t2 }) => `${t2} ${name2}`).join(",")})`;
   }
   return result;
 }
-function findTypeDependencies({ primaryType: primaryType_, types: types5 }, results = /* @__PURE__ */ new Set()) {
+function findTypeDependencies({ primaryType: primaryType_, types: types4 }, results = /* @__PURE__ */ new Set()) {
   const match3 = primaryType_.match(/^\w*/u);
   const primaryType = match3?.[0];
-  if (results.has(primaryType) || types5[primaryType] === void 0) {
+  if (results.has(primaryType) || types4[primaryType] === void 0) {
     return results;
   }
   results.add(primaryType);
-  for (const field of types5[primaryType]) {
-    findTypeDependencies({ primaryType: field.type, types: types5 }, results);
+  for (const field of types4[primaryType]) {
+    findTypeDependencies({ primaryType: field.type, types: types4 }, results);
   }
   return results;
 }
-function encodeField({ types: types5, name: name2, type, value }) {
-  if (types5[type] !== void 0) {
+function encodeField({ types: types4, name: name2, type, value }) {
+  if (types4[type] !== void 0) {
     return [
       { type: "bytes32" },
-      keccak256(encodeData({ data: value, primaryType: type, types: types5 }))
+      keccak256(encodeData({ data: value, primaryType: type, types: types4 }))
     ];
   }
   if (type === "bytes")
@@ -76770,7 +76770,7 @@ function encodeField({ types: types5, name: name2, type, value }) {
     const typeValuePairs = value.map((item) => encodeField({
       name: name2,
       type: parsedType,
-      types: types5,
+      types: types4,
       value: item
     }));
     return [
@@ -76859,19 +76859,19 @@ init_Hex();
 init_Json();
 function assert3(publicKey, options = {}) {
   const { compressed } = options;
-  const { prefix, x: x2, y } = publicKey;
+  const { prefix: prefix2, x: x2, y } = publicKey;
   if (compressed === false || typeof x2 === "bigint" && typeof y === "bigint") {
-    if (prefix !== 4)
+    if (prefix2 !== 4)
       throw new InvalidPrefixError({
-        prefix,
+        prefix: prefix2,
         cause: new InvalidUncompressedPrefixError()
       });
     return;
   }
   if (compressed === true || typeof x2 === "bigint" && typeof y === "undefined") {
-    if (prefix !== 3 && prefix !== 2)
+    if (prefix2 !== 3 && prefix2 !== 2)
       throw new InvalidPrefixError({
-        prefix,
+        prefix: prefix2,
         cause: new InvalidCompressedPrefixError()
       });
     return;
@@ -76884,10 +76884,10 @@ function from3(value) {
       return fromHex3(value);
     if (validate(value))
       return fromBytes2(value);
-    const { prefix, x: x2, y } = value;
+    const { prefix: prefix2, x: x2, y } = value;
     if (typeof x2 === "bigint" && typeof y === "bigint")
-      return { prefix: prefix ?? 4, x: x2, y };
-    return { prefix, x: x2 };
+      return { prefix: prefix2 ?? 4, x: x2, y };
+    return { prefix: prefix2, x: x2 };
   })();
   assert3(publicKey);
   return publicKey;
@@ -76908,28 +76908,28 @@ function fromHex3(publicKey) {
     };
   }
   if (publicKey.length === 132) {
-    const prefix2 = Number(slice3(publicKey, 0, 1));
+    const prefix3 = Number(slice3(publicKey, 0, 1));
     const x3 = BigInt(slice3(publicKey, 1, 33));
     const y = BigInt(slice3(publicKey, 33, 65));
     return {
-      prefix: prefix2,
+      prefix: prefix3,
       x: x3,
       y
     };
   }
-  const prefix = Number(slice3(publicKey, 0, 1));
+  const prefix2 = Number(slice3(publicKey, 0, 1));
   const x2 = BigInt(slice3(publicKey, 1, 33));
   return {
-    prefix,
+    prefix: prefix2,
     x: x2
   };
 }
 function toHex3(publicKey, options = {}) {
   assert3(publicKey);
-  const { prefix, x: x2, y } = publicKey;
+  const { prefix: prefix2, x: x2, y } = publicKey;
   const { includePrefix = true } = options;
   const publicKey_ = concat3(
-    includePrefix ? fromNumber(prefix, { size: 1 }) : "0x",
+    includePrefix ? fromNumber(prefix2, { size: 1 }) : "0x",
     fromNumber(x2, { size: 32 }),
     // If the public key is not compressed, add the y coordinate.
     typeof y === "bigint" ? fromNumber(y, { size: 32 }) : "0x"
@@ -76954,8 +76954,8 @@ var InvalidError = class extends BaseError3 {
   }
 };
 var InvalidPrefixError = class extends BaseError3 {
-  constructor({ prefix, cause }) {
-    super(`Prefix "${prefix}" is invalid.`, {
+  constructor({ prefix: prefix2, cause }) {
+    super(`Prefix "${prefix2}" is invalid.`, {
       cause
     });
     Object.defineProperty(this, "name", {
@@ -77849,15 +77849,15 @@ function encode3(parameters, values, options) {
     return "0x";
   return data;
 }
-function encodePacked(types5, values) {
-  if (types5.length !== values.length)
+function encodePacked(types4, values) {
+  if (types4.length !== values.length)
     throw new LengthMismatchError({
-      expectedLength: types5.length,
+      expectedLength: types4.length,
       givenLength: values.length
     });
   const data = [];
-  for (let i2 = 0; i2 < types5.length; i2++) {
-    const type = types5[i2];
+  for (let i2 = 0; i2 < types4.length; i2++) {
+    const type = types4[i2];
     const value = values[i2];
     data.push(encodePacked.encode(type, value));
   }
@@ -78859,22 +78859,22 @@ function getAmbiguousTypes2(sourceParameters, targetParameters, args) {
     const targetParameter = targetParameters[parameterIndex];
     if (sourceParameter.type === "tuple" && targetParameter.type === "tuple" && "components" in sourceParameter && "components" in targetParameter)
       return getAmbiguousTypes2(sourceParameter.components, targetParameter.components, args[parameterIndex]);
-    const types5 = [sourceParameter.type, targetParameter.type];
+    const types4 = [sourceParameter.type, targetParameter.type];
     const ambiguous = (() => {
-      if (types5.includes("address") && types5.includes("bytes20"))
+      if (types4.includes("address") && types4.includes("bytes20"))
         return true;
-      if (types5.includes("address") && types5.includes("string"))
+      if (types4.includes("address") && types4.includes("string"))
         return validate3(args[parameterIndex], {
           strict: false
         });
-      if (types5.includes("address") && types5.includes("bytes"))
+      if (types4.includes("address") && types4.includes("bytes"))
         return validate3(args[parameterIndex], {
           strict: false
         });
       return false;
     })();
     if (ambiguous)
-      return types5;
+      return types4;
   }
   return;
 }
@@ -79624,8 +79624,8 @@ async function verifyMessage(client, { address, message, factory, factoryData, s
 
 // node_modules/viem/_esm/actions/public/verifyTypedData.js
 async function verifyTypedData(client, parameters) {
-  const { address, factory, factoryData, signature, message, primaryType, types: types5, domain, ...callRequest } = parameters;
-  const hash4 = hashTypedData({ message, primaryType, types: types5, domain });
+  const { address, factory, factoryData, signature, message, primaryType, types: types4, domain, ...callRequest } = parameters;
+  const hash4 = hashTypedData({ message, primaryType, types: types4, domain });
   return getAction(client, verifyHash, "verifyHash")({
     address,
     factory,
@@ -80232,11 +80232,11 @@ function watchPendingTransactions(client, { batch = true, onError, onTransaction
 
 // node_modules/viem/_esm/utils/siwe/parseSiweMessage.js
 function parseSiweMessage(message) {
-  const { scheme, statement, ...prefix } = message.match(prefixRegex)?.groups ?? {};
+  const { scheme, statement, ...prefix2 } = message.match(prefixRegex)?.groups ?? {};
   const { chainId, expirationTime, issuedAt, notBefore, requestId, ...suffix } = message.match(suffixRegex)?.groups ?? {};
   const resources = message.split("Resources:")[1]?.split("\n- ").slice(1);
   return {
-    ...prefix,
+    ...prefix2,
     ...suffix,
     ...chainId ? { chainId: Number(chainId) } : {},
     ...expirationTime ? { expirationTime: new Date(expirationTime) } : {},
@@ -83776,16 +83776,16 @@ var Headers2 = class _Headers extends URLSearchParams {
         if (typeof method !== "function") {
           throw new TypeError("Header pairs must be iterable");
         }
-        result = [...init].map((pair) => {
-          if (typeof pair !== "object" || types2.isBoxedPrimitive(pair)) {
+        result = [...init].map((pair2) => {
+          if (typeof pair2 !== "object" || types2.isBoxedPrimitive(pair2)) {
             throw new TypeError("Each header pair must be an iterable object");
           }
-          return [...pair];
-        }).map((pair) => {
-          if (pair.length !== 2) {
+          return [...pair2];
+        }).map((pair2) => {
+          if (pair2.length !== 2) {
             throw new TypeError("Each header pair must be a name/value tuple");
           }
-          return [...pair];
+          return [...pair2];
         });
       }
     } else {
@@ -85401,38 +85401,85 @@ function expand_(str, max, maxLength, maxDepth, depth, maxRewrites, isTop) {
   return acc;
 }
 
-// node_modules/minimatch/dist/esm/assert-valid-pattern.js
-var MAX_PATTERN_LENGTH = 1024 * 64;
-var assertValidPattern = (pattern) => {
-  if (typeof pattern !== "string") {
-    throw new TypeError("invalid pattern");
+// node_modules/@isaacs/nonrecursive-glob-match/dist/esm/numeric-range.js
+var digit = (a, b) => a === b ? { t: "lit", ch: String(a) } : { t: "class", re: new RegExp(`^[${a}-${b}]$`) };
+var prefix = (d, alts) => alts.map((s2) => [digit(d, d), ...s2]);
+var fixed = (a, b) => {
+  if (!a)
+    return [[]];
+  let lo = +a[0];
+  let hi = +b[0];
+  const ra = a.slice(1);
+  const rb = b.slice(1);
+  if (lo === hi)
+    return prefix(lo, fixed(ra, rb));
+  const zeros = "0".repeat(ra.length);
+  const nines = "9".repeat(ra.length);
+  const out = [];
+  if (ra !== zeros)
+    out.push(...prefix(lo++, fixed(ra, nines)));
+  const last = rb === nines ? [] : prefix(hi--, fixed(zeros, rb));
+  if (lo <= hi) {
+    out.push([digit(lo, hi), ...Array.from(ra, () => digit(0, 9))]);
   }
-  if (pattern.length > MAX_PATTERN_LENGTH) {
-    throw new TypeError("pattern is too long");
+  out.push(...last);
+  return out;
+};
+var nonneg = (a, b, width) => {
+  if (width) {
+    return fixed(String(a).padStart(width, "0"), String(b).padStart(width, "0"));
   }
+  const out = [];
+  for (let len = String(a).length; len <= String(b).length; len++) {
+    const lo = Math.max(a, len === 1 ? 0 : 10 ** (len - 1));
+    const hi = Math.min(b, 10 ** len - 1);
+    out.push(...fixed(String(lo), String(hi)));
+  }
+  return out;
+};
+var numericRange = (loStr, hiStr) => {
+  let lo = Number(loStr);
+  let hi = Number(hiStr);
+  if (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi))
+    return;
+  if (lo > hi)
+    [lo, hi] = [hi, lo];
+  const padded = /^-?0\d/.test(loStr) || /^-?0\d/.test(hiStr);
+  const width = padded ? Math.max(loStr.length, hiStr.length) : 0;
+  const out = [];
+  if (lo < 0) {
+    const neg = nonneg(Math.max(-hi, 1), -lo, width && width - 1);
+    out.push(...neg.map((s2) => [{ t: "lit", ch: "-" }, ...s2]));
+  }
+  if (hi >= 0)
+    out.push(...nonneg(Math.max(lo, 0), hi, width));
+  return out;
 };
 
-// node_modules/minimatch/dist/esm/brace-expressions.js
+// node_modules/@isaacs/nonrecursive-glob-match/dist/esm/parse-class.js
 var posixClasses = {
-  "[:alnum:]": ["\\p{L}\\p{Nl}\\p{Nd}", true],
-  "[:alpha:]": ["\\p{L}\\p{Nl}", true],
-  "[:ascii:]": ["\\x00-\\x7f", false],
-  "[:blank:]": ["\\p{Zs}\\t", true],
-  "[:cntrl:]": ["\\p{Cc}", true],
-  "[:digit:]": ["\\p{Nd}", true],
-  "[:graph:]": ["\\p{Z}\\p{C}", true, true],
-  "[:lower:]": ["\\p{Ll}", true],
+  "[:alnum:]": ["\\p{L}\\p{Nl}\\p{Nd}"],
+  "[:alpha:]": ["\\p{L}\\p{Nl}"],
+  "[:ascii:]": ["\\x00-\\x7f"],
+  "[:blank:]": ["\\p{Zs}\\t"],
+  "[:cntrl:]": ["\\p{Cc}"],
+  "[:digit:]": ["\\p{Nd}"],
+  "[:graph:]": ["\\p{Z}\\p{C}", true],
+  "[:lower:]": ["\\p{Ll}"],
   "[:print:]": ["\\p{C}", true],
-  "[:punct:]": ["\\p{P}", true],
-  "[:space:]": ["\\p{Z}\\t\\r\\n\\v\\f", true],
-  "[:upper:]": ["\\p{Lu}", true],
-  "[:word:]": ["\\p{L}\\p{Nl}\\p{Nd}\\p{Pc}", true],
-  "[:xdigit:]": ["A-Fa-f0-9", false]
+  "[:punct:]": ["\\p{P}\\p{S}"],
+  "[:space:]": ["\\p{Z}\\t\\r\\n\\v\\f"],
+  "[:upper:]": ["\\p{Lu}"],
+  "[:word:]": ["\\p{L}\\p{Nl}\\p{Nd}\\p{Pc}"],
+  "[:xdigit:]": ["A-Fa-f0-9"]
 };
 var braceEscape = (s2) => s2.replace(/[[\]\\-]/g, "\\$&");
-var regexpEscape = (s2) => s2.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
-var rangesToString = (ranges) => ranges.join("");
-var parseClass = (glob, position) => {
+var noMatch = /$./;
+var parseClass = (glob, position, nocase = false, form) => {
+  const norm = (c) => {
+    const n = form ? c.normalize(form) : c;
+    return [...n].length === 1 ? n : c;
+  };
   const pos = position;
   if (glob.charAt(pos) !== "[") {
     throw new Error("not in a brace expression");
@@ -85441,13 +85488,12 @@ var parseClass = (glob, position) => {
   const negs = [];
   let i2 = pos + 1;
   let sawStart = false;
-  let uflag = false;
   let escaping = false;
   let negate = false;
   let endPos = pos;
   let rangeStart = "";
   WHILE: while (i2 < glob.length) {
-    const c = glob.charAt(i2);
+    const c = String.fromCodePoint(glob.codePointAt(i2));
     if ((c === "!" || c === "^") && i2 === pos + 1) {
       negate = true;
       i2++;
@@ -85466,786 +85512,897 @@ var parseClass = (glob, position) => {
       }
     }
     if (c === "[" && !escaping) {
-      for (const [cls, [unip, u, neg]] of Object.entries(posixClasses)) {
+      for (const [cls, [unip, neg]] of Object.entries(posixClasses)) {
         if (glob.startsWith(cls, i2)) {
           if (rangeStart) {
-            return ["$.", false, glob.length - pos, true];
+            return [noMatch, glob.length - pos];
           }
           i2 += cls.length;
           if (neg)
             negs.push(unip);
           else
             ranges.push(unip);
-          uflag = uflag || u;
           continue WHILE;
         }
       }
     }
     escaping = false;
+    const n = norm(c);
     if (rangeStart) {
-      if (c > rangeStart) {
-        ranges.push(braceEscape(rangeStart) + "-" + braceEscape(c));
-      } else if (c === rangeStart) {
-        ranges.push(braceEscape(c));
+      if (n.codePointAt(0) > rangeStart.codePointAt(0)) {
+        ranges.push(braceEscape(rangeStart) + "-" + braceEscape(n));
+      } else if (n === rangeStart) {
+        ranges.push(braceEscape(n));
       }
       rangeStart = "";
-      i2++;
+      i2 += c.length;
       continue;
     }
-    if (glob.startsWith("-]", i2 + 1)) {
-      ranges.push(braceEscape(c + "-"));
-      i2 += 2;
+    if (glob.startsWith("-]", i2 + c.length)) {
+      ranges.push(braceEscape(n + "-"));
+      i2 += c.length + 1;
       continue;
     }
-    if (glob.startsWith("-", i2 + 1)) {
-      rangeStart = c;
-      i2 += 2;
+    if (glob.startsWith("-", i2 + c.length)) {
+      rangeStart = n;
+      i2 += c.length + 1;
       continue;
     }
-    ranges.push(braceEscape(c));
-    i2++;
+    ranges.push(braceEscape(n));
+    i2 += c.length;
   }
   if (endPos < i2) {
-    return ["", false, 0, false];
+    return [noMatch, 0];
   }
   if (!ranges.length && !negs.length) {
-    return ["$.", false, glob.length - pos, true];
+    return [noMatch, glob.length - pos];
   }
-  if (negs.length === 0 && ranges.length === 1 && /^\\?.$/.test(ranges[0]) && !negate) {
-    const r2 = ranges[0].length === 2 ? ranges[0].slice(-1) : ranges[0];
-    return [regexpEscape(r2), false, endPos - pos, false];
+  const sranges = "[" + (negate ? "^" : "") + ranges.join("") + "]";
+  const snegs = "[" + (negate ? "" : "^") + negs.join("") + "]";
+  const comb = "^" + (ranges.length && negs.length ? "(" + sranges + "|" + snegs + ")" : ranges.length ? sranges : snegs);
+  return [new RegExp(comb, nocase ? "iu" : "u"), endPos - pos];
+};
+
+// node_modules/@isaacs/nonrecursive-glob-match/dist/esm/index.js
+var MATCH = { t: "match", id: 0 };
+var extTypes = "!?+*@";
+var lit = (ch) => ({ t: "lit", ch });
+var reEscape = (s2) => s2.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+var newFoldRe = (s2) => new RegExp(`^${reEscape(s2)}$`, "iu");
+var foldCache = /* @__PURE__ */ new Map();
+var foldRe = (ch) => {
+  let re = foldCache.get(ch);
+  if (!re) {
+    re = newFoldRe(ch);
+    if (foldCache.size >= 1e3)
+      foldCache.clear();
+    foldCache.set(ch, re);
   }
-  const sranges = "[" + (negate ? "^" : "") + rangesToString(ranges) + "]";
-  const snegs = "[" + (negate ? "" : "^") + rangesToString(negs) + "]";
-  const comb = ranges.length && negs.length ? "(" + sranges + "|" + snegs + ")" : ranges.length ? sranges : snegs;
-  return [comb, uflag, endPos - pos, true];
+  return re;
+};
+var litMatch = (l, c) => {
+  if (c === l.ch)
+    return true;
+  if (!l.re)
+    return false;
+  const code = c.charCodeAt(0);
+  if (code >= 128)
+    return l.re.test(c);
+  const ascii = l.ascii ??= new Uint8Array(128);
+  ascii[code] ||= l.re.test(c) ? 1 : 2;
+  return ascii[code] === 1;
+};
+var tokenize = (p, nocase, noext, form, mark) => {
+  const toks = [];
+  for (let i2 = 0; i2 < p.length; ) {
+    const c = String.fromCodePoint(p.codePointAt(i2));
+    if (mark) {
+      const m2 = c === "\\" && p.startsWith(mark, i2 + 1) ? 1 : 0;
+      if (m2 || c === mark) {
+        const start = i2 + m2 + mark.length;
+        const end = p.indexOf(mark, start);
+        const r2 = /^(-?\d+)\.\.(-?\d+)$/.exec(p.slice(start, end));
+        const alts = end !== -1 && r2 && numericRange(r2[1], r2[2]);
+        if (alts) {
+          toks.push({ t: "ext", type: "@", alts });
+          i2 = end + mark.length;
+          continue;
+        }
+      }
+    }
+    if (c === "\\") {
+      const e2 = p.codePointAt(i2 + 1);
+      const ch = e2 === void 0 ? c : String.fromCodePoint(e2);
+      toks.push(lit(ch));
+      i2 += 1 + ch.length;
+      continue;
+    }
+    if (c === "[") {
+      const [re, consumed] = parseClass(p, i2, nocase, form);
+      if (consumed) {
+        toks.push({ t: "class", re });
+        i2 += consumed;
+        continue;
+      }
+    }
+    if (!noext && extTypes.includes(c) && p[i2 + 1] === "(") {
+      toks.push({ t: "open", type: c });
+      i2 += 2;
+      continue;
+    }
+    toks.push(!noext && c === "|" ? { t: "bar" } : !noext && c === ")" ? { t: "close" } : c === "*" ? { t: "star" } : c === "?" ? { t: "any" } : lit(c));
+    i2 += c.length;
+  }
+  return toks;
+};
+var pair = (toks) => {
+  const pairs = /* @__PURE__ */ new Map();
+  const stack = [];
+  toks.forEach((tok, i2) => {
+    if (tok.t === "open")
+      stack.push(i2);
+    else if (tok.t === "close" && stack.length)
+      pairs.set(stack.pop(), i2);
+  });
+  return pairs;
+};
+var build = (toks, pairs, start, end, top) => {
+  let seq = [];
+  const alts = [seq];
+  for (let i2 = start; i2 < end; i2++) {
+    const tok = toks[i2];
+    const close = pairs.get(i2);
+    if (tok.t === "open" && close !== void 0) {
+      const sub = build(toks, pairs, i2 + 1, close, false);
+      seq.push({ t: "ext", type: tok.type, alts: sub });
+      i2 = close;
+    } else if (tok.t === "bar" && !top) {
+      alts.push(seq = []);
+    } else if (tok.t === "open") {
+      seq.push(lit(tok.type), lit("("));
+    } else if (tok.t === "bar") {
+      seq.push(lit("|"));
+    } else if (tok.t === "close") {
+      seq.push(lit(")"));
+    } else {
+      seq.push(tok);
+    }
+  }
+  return alts;
+};
+var normalize2 = (items, form) => {
+  const out = [];
+  let run = "";
+  const flush = () => {
+    for (const ch of run.normalize(form))
+      out.push(lit(ch));
+    run = "";
+  };
+  for (const it of items) {
+    if (it.t === "lit") {
+      run += it.ch;
+      continue;
+    }
+    flush();
+    out.push(it.t === "ext" ? { ...it, alts: it.alts.map((a) => normalize2(a, form)) } : it);
+  }
+  flush();
+  return out;
+};
+var compile = (items, nocase) => {
+  let id = 1;
+  const split2 = (out) => ({ t: "split", id: id++, out });
+  const seq = (items2, next) => items2.reduceRight((next2, it) => item(it, next2), next);
+  const item = (it, next) => {
+    switch (it.t) {
+      case "lit":
+        const re = nocase ? foldRe(it.ch) : void 0;
+        return { t: "lit", id: id++, ch: it.ch, re, next };
+      case "any":
+      case "star":
+        return { t: it.t, id: id++, next };
+      case "class":
+        return { t: "class", id: id++, re: it.re, next };
+    }
+    const alts = (next2) => it.alts.map((a) => seq(a, next2));
+    switch (it.type) {
+      case "@":
+        return split2(alts(next));
+      case "?":
+        return split2([next, ...alts(next)]);
+      case "!":
+        return { t: "neg", id: id++, sub: split2(alts(MATCH)), next };
+    }
+    const after = split2([]);
+    const entry = split2(alts(after));
+    after.out.push(next, entry);
+    return it.type === "*" ? after : entry;
+  };
+  const start = seq(items, MATCH);
+  return [start, id];
+};
+var show = (start) => {
+  const lines = [];
+  const seen = /* @__PURE__ */ new Set();
+  const ref = (n) => n.t === "match" ? "match" : String(n.id);
+  const walk3 = (n, indent) => {
+    if (n.t === "match" || seen.has(n))
+      return;
+    seen.add(n);
+    const line2 = (desc2) => lines.push(`${indent}${n.id}: ${desc2}`);
+    switch (n.t) {
+      case "split":
+        line2(`split -> ${n.out.map(ref).join(", ")}`);
+        for (const o of n.out)
+          walk3(o, indent);
+        return;
+      case "neg":
+        line2(`!(${ref(n.sub)}) -> ${ref(n.next)}`);
+        walk3(n.sub, indent + "  ");
+        return walk3(n.next, indent);
+      case "lit":
+        line2(`${JSON.stringify(n.ch)} -> ${ref(n.next)}`);
+        break;
+      case "class":
+        line2(`${n.re} -> ${ref(n.next)}`);
+        break;
+      default:
+        line2(`${n.t === "any" ? "?" : "*"} -> ${ref(n.next)}`);
+    }
+    walk3(n.next, indent);
+  };
+  walk3(start, "");
+  return [`start -> ${ref(start)}`, ...lines].join("\n");
+};
+var State = class {
+  // set by the Sim, to mark the nodes that this state has
+  gen;
+  threads = [];
+  match = false;
+  runs = [];
+  // the sorted ids of the threads, with 0 for a match, once the
+  // state is done
+  ids = [];
+  constructor(gen2) {
+    this.gen = gen2;
+  }
+  // no threads, so nothing more can match
+  get dead() {
+    return !this.threads.length && !this.match && !this.runs.length;
+  }
+};
+var sameState = (a, b) => {
+  if (a.ids.length !== b.ids.length)
+    return false;
+  if (a.runs.length !== b.runs.length)
+    return false;
+  if (a.ids.some((id, i2) => id !== b.ids[i2]))
+    return false;
+  return a.runs.every((r2) => b.runs.some((o) => o.neg === r2.neg && sameState(o.state, r2.state)));
+};
+var marks = (size5) => ({
+  has: new Float64Array(size5),
+  seen: new Float64Array(size5),
+  gen: 0
+});
+var Sim = class {
+  // `.` and `..` only match literal dots, even with `dot:true`
+  dots;
+  // the string starts with `.`, and `dot:true` is not set
+  dotStart;
+  #marks;
+  constructor(dots, dotStart, marks2) {
+    this.dots = dots;
+    this.dotStart = dotStart;
+    this.#marks = marks2;
+  }
+  state() {
+    return new State(++this.#marks.gen);
+  }
+  // sort the ids of a state, once it has all of its threads
+  done(state) {
+    state.ids = state.threads.map((n) => n.id).sort((a, b) => a - b);
+    if (state.match)
+      state.ids.unshift(MATCH.id);
+    return state;
+  }
+  // true the first time that the state walks through the node, so
+  // that loops in the graph stop
+  #visit(state, node) {
+    const { seen } = this.#marks;
+    if (seen[node.id] === state.gen)
+      return false;
+    seen[node.id] = state.gen;
+    return true;
+  }
+  #addThread(state, node) {
+    const { has } = this.#marks;
+    if (has[node.id] === state.gen)
+      return false;
+    has[node.id] = state.gen;
+    state.threads.push(node);
+    return true;
+  }
+  // wildcards only match a leading dot if `dot:true`. In a negated
+  // sub-pattern, this does not apply, because the negation itself
+  // can not match a leading dot.
+  restricted(i2, top) {
+    return top && (this.dots || this.dotStart && i2 === 0);
+  }
+  add(state, node, i2, top) {
+    switch (node.t) {
+      case "split":
+        if (!this.#visit(state, node))
+          return;
+        for (const o of node.out)
+          this.add(state, o, i2, top);
+        return;
+      case "neg":
+        if (!this.#visit(state, node))
+          return;
+        const sub = this.state();
+        this.add(sub, node.sub, i2, false);
+        this.done(sub);
+        return this.addRun(state, { t: "run", neg: node, state: sub }, i2, top);
+      case "star":
+        if (this.restricted(i2, top))
+          return;
+        if (this.#addThread(state, node))
+          this.add(state, node.next, i2, top);
+        return;
+      case "match":
+        state.match = true;
+        return;
+      default:
+        this.#addThread(state, node);
+    }
+  }
+  addRun(state, run, i2, top) {
+    for (const r2 of state.runs) {
+      if (r2.neg === run.neg && sameState(r2.state, run.state))
+        return;
+    }
+    state.runs.push(run);
+    if (!run.state.match) {
+      this.add(state, run.neg.next, i2, top);
+    }
+  }
+  // the threads after char `c`, at index `i`
+  step(state, c, i2, top) {
+    const next = this.state();
+    for (const th of state.threads) {
+      switch (th.t) {
+        case "lit":
+          if (litMatch(th, c)) {
+            this.add(next, th.next, i2 + 1, top);
+          }
+          break;
+        case "any":
+          if (!this.restricted(i2, top))
+            this.add(next, th.next, i2 + 1, top);
+          break;
+        case "class":
+          if (!this.restricted(i2, top) && th.re.test(c)) {
+            this.add(next, th.next, i2 + 1, top);
+          }
+          break;
+        case "star":
+          if (!this.restricted(i2, top))
+            this.add(next, th, i2 + 1, top);
+      }
+    }
+    if (!this.restricted(i2, top)) {
+      for (const run of state.runs) {
+        if (run.state.dead) {
+          this.addRun(next, run, i2 + 1, top);
+          continue;
+        }
+        const sub = this.step(run.state, c, i2, false);
+        this.addRun(next, { t: "run", neg: run.neg, state: sub }, i2 + 1, top);
+      }
+    }
+    return this.done(next);
+  }
+};
+var stateKey = (state) => {
+  const ids = state.ids.join();
+  if (!state.runs.length)
+    return ids;
+  const runs = state.runs.map((r2) => `${r2.neg.id}(${stateKey(r2.state)})`);
+  return `${ids}|${runs.sort().join("|")}`;
+};
+var DFA_BUDGET = 1 << 18;
+var Dfa = class {
+  #start;
+  #states = /* @__PURE__ */ new Map();
+  #size = 0;
+  #plain;
+  #dotStart;
+  #sim;
+  #dotSim;
+  constructor(start, marks2) {
+    this.#start = start;
+    this.#sim = new Sim(false, false, marks2);
+    this.#dotSim = new Sim(false, true, marks2);
+  }
+  #make(state) {
+    return {
+      state,
+      match: state.match,
+      dead: state.dead,
+      next: /* @__PURE__ */ new Map()
+    };
+  }
+  #intern(state) {
+    const key = stateKey(state);
+    const found = this.#states.get(key);
+    if (found)
+      return found;
+    if (this.#size > DFA_BUDGET)
+      this.#clear();
+    const d = this.#make(state);
+    this.#states.set(key, d);
+    this.#size += key.length + 1;
+    return d;
+  }
+  #clear() {
+    this.#states.clear();
+    this.#size = 0;
+    this.#plain = void 0;
+    this.#dotStart = void 0;
+  }
+  start(dotStart) {
+    if (dotStart) {
+      if (this.#dotStart)
+        return this.#dotStart;
+      const state2 = this.#dotSim.state();
+      this.#dotSim.add(state2, this.#start, 0, true);
+      return this.#dotStart = this.#make(this.#dotSim.done(state2));
+    }
+    if (this.#plain)
+      return this.#plain;
+    const state = this.#sim.state();
+    this.#sim.add(state, this.#start, 0, true);
+    return this.#plain = this.#intern(this.#sim.done(state));
+  }
+  // the next state, after a miss in `d.ascii`
+  next(d, c) {
+    const code = c.charCodeAt(0);
+    const found = code < 128 ? void 0 : d.next.get(c);
+    if (found)
+      return found;
+    const n = d === this.#dotStart ? this.#intern(this.#dotSim.step(d.state, c, 0, true)) : this.#intern(this.#sim.step(d.state, c, 1, true));
+    if (code < 128) {
+      if (!d.ascii) {
+        d.ascii = new Array(128);
+        this.#size += 128;
+      }
+      d.ascii[code] = n;
+    } else {
+      d.next.set(c, n);
+    }
+    this.#size++;
+    return n;
+  }
+};
+var linear = (start) => {
+  const nodes = [];
+  for (let n = start; n.t !== "match"; n = n.next) {
+    if (n.t === "split" || n.t === "neg")
+      return void 0;
+    nodes.push(n);
+  }
+  return nodes;
+};
+var testLinear = (nodes, chars2, start, end) => {
+  let ni = 0;
+  let ci = start;
+  let starNi = -1;
+  let starCi = 0;
+  while (ci < end) {
+    const n = nodes[ni];
+    if (n?.t === "star") {
+      starNi = ni++;
+      starCi = ci;
+      continue;
+    }
+    const c = chars2[ci];
+    if (n && (n.t === "any" || n.t === "lit" && litMatch(n, c) || n.t === "class" && n.re.test(c))) {
+      ni++;
+      ci++;
+      continue;
+    }
+    if (starNi === -1)
+      return false;
+    ni = starNi + 1;
+    ci = ++starCi;
+  }
+  while (nodes[ni]?.t === "star")
+    ni++;
+  return ni === nodes.length;
+};
+var lengths = (items) => {
+  let min = 0;
+  let max = 0;
+  for (const it of items) {
+    const [lo, hi] = itemLengths(it);
+    min += lo;
+    max += hi;
+  }
+  return [min, max];
+};
+var itemLengths = (it) => {
+  if (it.t === "star")
+    return [0, Infinity];
+  if (it.t !== "ext")
+    return [1, 1];
+  if (it.type === "!")
+    return [0, Infinity];
+  const alts = it.alts.map(lengths);
+  const min = Math.min(...alts.map((a) => a[0]));
+  const max = Math.max(...alts.map((a) => a[1]));
+  const loop = max === 0 ? 0 : Infinity;
+  return it.type === "@" ? [min, max] : it.type === "?" ? [0, max] : it.type === "*" ? [0, loop] : [min, loop];
+};
+var hasAffix = (lits, chars2, start) => {
+  for (let j = 0; j < lits.length; j++) {
+    if (!litMatch(lits[j], chars2[start + j]))
+      return false;
+  }
+  return true;
+};
+var slashOrSurrogate = /[/\ud800-\udfff]/;
+var surrogate = /[\ud800-\udfff]/;
+var codePoints = (s2) => surrogate.test(s2) ? [...s2] : s2;
+var noSlash = (s2) => {
+  if (s2.includes("/")) {
+    throw new Error("can only match a single path portion, got: " + s2);
+  }
+};
+var Matcher = class {
+  pattern;
+  options;
+  #start;
+  // the number of node ids
+  #size;
+  #marks;
+  // the Sim for strings that are only `.` or `..`
+  #dotsSim;
+  // the string to compare, if the pattern has no magic. With
+  // `nocase:true`, the RegExp that folds case is made when it is
+  // first used.
+  #literal;
+  #literalFold = false;
+  #literalRe;
+  // the nodes between the prefix and suffix, if the graph is a
+  // single chain
+  #linear;
+  // the linear nodes are only `*` and `?`, so the length bounds and
+  // the prefix and suffix decide the match
+  #wild = false;
+  // the least and most chars that a match can have
+  #min = 0;
+  #max = Infinity;
+  // the literals that a match must start and end with. Each one
+  // matches exactly one char, and they are distinct items in the
+  // pattern, so a string that does not have them can not match.
+  #prefix = [];
+  #suffix = [];
+  // the prefix and suffix as strings, if they do not fold case
+  #prefixStr;
+  #suffixStr;
+  // there is a prefix or suffix to check
+  #affix = false;
+  #dfa;
+  #form;
+  constructor(pattern, options = {}) {
+    if (pattern.includes("/")) {
+      throw new Error("can only match a single path portion, got pattern: " + pattern);
+    }
+    this.pattern = pattern;
+    this.options = options;
+    const { nocase = false, noext = false, normalize: n } = options;
+    this.#form = n === true ? "NFC" : n || void 0;
+    const literal2 = /^[?*+@]\(\)$/.test(pattern);
+    const toks = tokenize(pattern, nocase, noext || literal2, this.#form, options.rangeMark);
+    let [items] = build(toks, pair(toks), 0, toks.length, true);
+    if (this.#form)
+      items = normalize2(items, this.#form);
+    const [start, size5] = compile(items, nocase);
+    this.#start = start;
+    this.#size = size5;
+    if (items.every((it) => it.t === "lit")) {
+      this.#literal = items.map((it) => it.ch).join("");
+      this.#literalFold = nocase;
+    } else {
+      const lit2 = (it) => it.t !== "lit" ? void 0 : nocase ? { ch: it.ch, re: foldRe(it.ch) } : { ch: it.ch };
+      for (const it of items) {
+        const l = lit2(it);
+        if (!l)
+          break;
+        this.#prefix.push(l);
+      }
+      for (let j = items.length - 1; j >= 0; j--) {
+        const l = lit2(items[j]);
+        if (!l)
+          break;
+        this.#suffix.unshift(l);
+      }
+      this.#affix = !!(this.#prefix.length || this.#suffix.length);
+      if (!nocase) {
+        this.#prefixStr = this.#prefix.map((l) => l.ch).join("");
+        this.#suffixStr = this.#suffix.map((l) => l.ch).join("");
+      }
+      this.#linear = linear(this.#start)?.slice(this.#prefix.length, -this.#suffix.length || void 0);
+      this.#wild = !!this.#linear?.every((n2) => n2.t === "star" || n2.t === "any");
+      const [min, max] = lengths(items);
+      this.#min = min;
+      this.#max = max;
+    }
+  }
+  test(s2) {
+    if (this.#form) {
+      noSlash(s2);
+      return this.#test(s2.normalize(this.#form));
+    }
+    if (slashOrSurrogate.test(s2)) {
+      noSlash(s2);
+      return this.#test(s2, [...s2]);
+    }
+    return this.#test(s2, s2);
+  }
+  /**
+   * The same as {@link Matcher#test}, but the string is not checked
+   * for `/` chars, so the result for a string that has one is not
+   * defined. Only use it for a string that is known to be one path
+   * portion, such as a part of a path that was split on `/`. It can
+   * be faster, because some patterns do not need to look at each char
+   * of the string.
+   */
+  testUnchecked(s2) {
+    return this.#test(this.#form ? s2.normalize(this.#form) : s2);
+  }
+  // Test a string that has no `/`. `chars` indexes it by code point.
+  // If it is not given, it is only found if a step needs it.
+  #test(s2, chars2) {
+    if (this.#literal !== void 0) {
+      return this.#literalFold ? (this.#literalRe ??= newFoldRe(this.#literal)).test(s2) : s2 === this.#literal;
+    }
+    const min = this.#min;
+    const max = this.#max;
+    if (chars2 === void 0) {
+      const most = s2.length;
+      const least = most + 1 >> 1;
+      if (most < min || least > max)
+        return false;
+      if (least < min || most > max)
+        chars2 = codePoints(s2);
+    }
+    if (chars2 !== void 0 && (chars2.length < min || chars2.length > max)) {
+      return false;
+    }
+    const prefix2 = this.#prefix.length;
+    if (this.#affix) {
+      if (this.#prefixStr !== void 0 && this.#suffixStr !== void 0) {
+        if (!s2.startsWith(this.#prefixStr) || !s2.endsWith(this.#suffixStr)) {
+          return false;
+        }
+      } else {
+        chars2 ??= codePoints(s2);
+        const end = chars2.length - this.#suffix.length;
+        if (!hasAffix(this.#prefix, chars2, 0) || !hasAffix(this.#suffix, chars2, end)) {
+          return false;
+        }
+      }
+    }
+    const dotStart = !this.options.dot && s2.startsWith(".");
+    if (this.#linear) {
+      if (s2 === "." || s2 === "..")
+        return false;
+      if (dotStart && !prefix2)
+        return false;
+      if (this.#wild)
+        return true;
+      chars2 ??= codePoints(s2);
+      const end = chars2.length - this.#suffix.length;
+      return testLinear(this.#linear, chars2, prefix2, end);
+    }
+    chars2 ??= codePoints(s2);
+    if (s2 === "." || s2 === "..") {
+      this.#marks ??= marks(this.#size);
+      const sim = this.#dotsSim ??= new Sim(true, false, this.#marks);
+      const start = sim.state();
+      sim.add(start, this.#start, 0, true);
+      let state = sim.done(start);
+      for (let i2 = 0; i2 < chars2.length; i2++) {
+        state = sim.step(state, chars2[i2], i2, true);
+      }
+      return state.match;
+    }
+    this.#marks ??= marks(this.#size);
+    const dfa = this.#dfa ??= new Dfa(this.#start, this.#marks);
+    let d = dfa.start(dotStart);
+    const str = chars2 === s2;
+    for (let i2 = 0; i2 < chars2.length; i2++) {
+      if (d.dead)
+        return false;
+      const code = str ? s2.charCodeAt(i2) : chars2[i2].charCodeAt(0);
+      d = d.ascii?.[code] ?? dfa.next(d, chars2[i2]);
+    }
+    return d.match;
+  }
+  /** a readable listing of the state machine */
+  toString() {
+    return show(this.#start);
+  }
+};
+
+// node_modules/minimatch/dist/esm/assert-valid-pattern.js
+var MAX_PATTERN_LENGTH = 1024 * 64;
+var assertValidPattern = (pattern) => {
+  if (typeof pattern !== "string") {
+    throw new TypeError("invalid pattern");
+  }
+  if (pattern.length > MAX_PATTERN_LENGTH) {
+    throw new TypeError("pattern is too long");
+  }
+};
+
+// node_modules/minimatch/dist/esm/escape.js
+var escape3 = (s2, { windowsPathsNoEscape = false, magicalBraces = false } = {}) => {
+  const e2 = magicalBraces ? windowsPathsNoEscape ? s2.replace(/[?*()[\]{}]/g, "[$&]") : s2.replace(/[?*()[\]\\{}]/g, "\\$&") : windowsPathsNoEscape ? s2.replace(/[?*()[\]]/g, "[$&]") : s2.replace(/[?*()[\]\\]/g, "\\$&");
+  const c = e2.charAt(0);
+  if (c === "#") {
+    return (windowsPathsNoEscape ? "[#]" : "\\#") + e2.slice(1);
+  }
+  if (c === "!") {
+    return (windowsPathsNoEscape ? "@(!)" : "\\!") + e2.slice(1);
+  }
+  return e2;
 };
 
 // node_modules/minimatch/dist/esm/unescape.js
 var unescape2 = (s2, { windowsPathsNoEscape = false, magicalBraces = true } = {}) => {
+  if (windowsPathsNoEscape && s2.startsWith("@(!)")) {
+    return "!" + unescape2(s2.slice(4), { windowsPathsNoEscape, magicalBraces });
+  }
   if (magicalBraces) {
-    return windowsPathsNoEscape ? s2.replace(/\[([^\/\\])\]/g, "$1") : s2.replace(/((?!\\).|^)\[([^\/\\])\]/g, "$1$2").replace(/\\([^\/])/g, "$1");
+    return windowsPathsNoEscape ? s2.replace(/\[([^/\\])\]/g, "$1") : s2.replace(/((?!\\).|^)\[([^/\\])\]/g, "$1$2").replace(/\\([^/])/g, "$1");
   }
-  return windowsPathsNoEscape ? s2.replace(/\[([^\/\\{}])\]/g, "$1") : s2.replace(/((?!\\).|^)\[([^\/\\{}])\]/g, "$1$2").replace(/\\([^\/{}])/g, "$1");
-};
-
-// node_modules/minimatch/dist/esm/ast.js
-var _a2;
-var types3 = /* @__PURE__ */ new Set(["!", "?", "+", "*", "@"]);
-var isExtglobType = (c) => types3.has(c);
-var isExtglobAST = (c) => isExtglobType(c.type);
-var adoptionMap = /* @__PURE__ */ new Map([
-  ["!", ["@"]],
-  ["?", ["?", "@"]],
-  ["@", ["@"]],
-  ["*", ["*", "+", "?", "@"]],
-  ["+", ["+", "@"]]
-]);
-var adoptionWithSpaceMap = /* @__PURE__ */ new Map([
-  ["!", ["?"]],
-  ["@", ["?"]],
-  ["+", ["?", "*"]]
-]);
-var adoptionAnyMap = /* @__PURE__ */ new Map([
-  ["!", ["?", "@"]],
-  ["?", ["?", "@"]],
-  ["@", ["?", "@"]],
-  ["*", ["*", "+", "?", "@"]],
-  ["+", ["+", "@", "?", "*"]]
-]);
-var usurpMap = /* @__PURE__ */ new Map([
-  ["!", /* @__PURE__ */ new Map([["!", "@"]])],
-  [
-    "?",
-    /* @__PURE__ */ new Map([
-      ["*", "*"],
-      ["+", "*"]
-    ])
-  ],
-  [
-    "@",
-    /* @__PURE__ */ new Map([
-      ["!", "!"],
-      ["?", "?"],
-      ["@", "@"],
-      ["*", "*"],
-      ["+", "+"]
-    ])
-  ],
-  [
-    "+",
-    /* @__PURE__ */ new Map([
-      ["?", "*"],
-      ["*", "*"]
-    ])
-  ]
-]);
-var startNoTraversal = "(?!(?:^|/)\\.\\.?(?:$|/))";
-var startNoDot = "(?!\\.)";
-var addPatternStart = /* @__PURE__ */ new Set(["[", "."]);
-var justDots = /* @__PURE__ */ new Set(["..", "."]);
-var reSpecials = new Set("().*{}+?[]^$\\!");
-var regExpEscape = (s2) => s2.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
-var qmark = "[^/]";
-var star = qmark + "*?";
-var starNoEmpty = qmark + "+?";
-var ID = 0;
-var AST = class {
-  type;
-  #root;
-  #hasMagic;
-  #uflag = false;
-  #parts = [];
-  #parent;
-  #parentIndex;
-  #negs;
-  #filledNegs = false;
-  #options;
-  #toString;
-  // set to true if it's an extglob with no children
-  // (which really means one child of '')
-  #emptyExt = false;
-  id = ++ID;
-  get depth() {
-    return (this.#parent?.depth ?? -1) + 1;
-  }
-  [/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")]() {
-    return {
-      "@@type": "AST",
-      id: this.id,
-      type: this.type,
-      root: this.#root.id,
-      parent: this.#parent?.id,
-      depth: this.depth,
-      partsLength: this.#parts.length,
-      parts: this.#parts
-    };
-  }
-  constructor(type, parent, options = {}) {
-    this.type = type;
-    if (type)
-      this.#hasMagic = true;
-    this.#parent = parent;
-    this.#root = this.#parent ? this.#parent.#root : this;
-    this.#options = this.#root === this ? options : this.#root.#options;
-    this.#negs = this.#root === this ? [] : this.#root.#negs;
-    if (type === "!" && !this.#root.#filledNegs)
-      this.#negs.push(this);
-    this.#parentIndex = this.#parent ? this.#parent.#parts.length : 0;
-  }
-  get hasMagic() {
-    if (this.#hasMagic !== void 0)
-      return this.#hasMagic;
-    for (const p of this.#parts) {
-      if (typeof p === "string")
-        continue;
-      if (p.type || p.hasMagic)
-        return this.#hasMagic = true;
-    }
-    return this.#hasMagic;
-  }
-  // reconstructs the pattern
-  toString() {
-    if (this.#toString !== void 0)
-      return this.#toString;
-    if (!this.type) {
-      return this.#toString = this.#parts.map((p) => String(p)).join("");
-    } else {
-      return this.#toString = this.type + "(" + this.#parts.map((p) => String(p)).join("|") + ")";
-    }
-  }
-  #fillNegs() {
-    if (this !== this.#root)
-      throw new Error("should only call on root");
-    if (this.#filledNegs)
-      return this;
-    this.toString();
-    this.#filledNegs = true;
-    let n;
-    while (n = this.#negs.pop()) {
-      if (n.type !== "!")
-        continue;
-      let p = n;
-      let pp = p.#parent;
-      while (pp) {
-        for (let i2 = p.#parentIndex + 1; !pp.type && i2 < pp.#parts.length; i2++) {
-          for (const part of n.#parts) {
-            if (typeof part === "string") {
-              throw new Error("string part in extglob AST??");
-            }
-            part.copyIn(pp.#parts[i2]);
-          }
-        }
-        p = pp;
-        pp = p.#parent;
-      }
-    }
-    return this;
-  }
-  push(...parts) {
-    for (const p of parts) {
-      if (p === "")
-        continue;
-      if (typeof p !== "string" && !(p instanceof _a2 && p.#parent === this)) {
-        throw new Error("invalid part: " + p);
-      }
-      this.#parts.push(p);
-    }
-  }
-  toJSON() {
-    const ret = this.type === null ? this.#parts.slice().map((p) => typeof p === "string" ? p : p.toJSON()) : [this.type, ...this.#parts.map((p) => p.toJSON())];
-    if (this.isStart() && !this.type)
-      ret.unshift([]);
-    if (this.isEnd() && (this === this.#root || this.#root.#filledNegs && this.#parent?.type === "!")) {
-      ret.push({});
-    }
-    return ret;
-  }
-  isStart() {
-    if (this.#root === this)
-      return true;
-    if (!this.#parent?.isStart())
-      return false;
-    if (this.#parentIndex === 0)
-      return true;
-    const p = this.#parent;
-    for (let i2 = 0; i2 < this.#parentIndex; i2++) {
-      const pp = p.#parts[i2];
-      if (!(pp instanceof _a2 && pp.type === "!")) {
-        return false;
-      }
-    }
-    return true;
-  }
-  isEnd() {
-    if (this.#root === this)
-      return true;
-    if (this.#parent?.type === "!")
-      return true;
-    if (!this.#parent?.isEnd())
-      return false;
-    if (!this.type)
-      return this.#parent?.isEnd();
-    const pl = this.#parent ? this.#parent.#parts.length : 0;
-    return this.#parentIndex === pl - 1;
-  }
-  copyIn(part) {
-    if (typeof part === "string")
-      this.push(part);
-    else
-      this.push(part.clone(this));
-  }
-  clone(parent) {
-    const c = new _a2(this.type, parent);
-    for (const p of this.#parts) {
-      c.copyIn(p);
-    }
-    return c;
-  }
-  static #parseAST(str, ast, pos, opt, extDepth) {
-    const maxDepth = opt.maxExtglobRecursion ?? 2;
-    let escaping = false;
-    let inBrace = false;
-    let braceStart = -1;
-    let braceNeg = false;
-    if (ast.type === null) {
-      let i3 = pos;
-      let acc2 = "";
-      while (i3 < str.length) {
-        const c = str.charAt(i3++);
-        if (escaping || c === "\\") {
-          escaping = !escaping;
-          acc2 += c;
-          continue;
-        }
-        if (inBrace) {
-          if (i3 === braceStart + 1) {
-            if (c === "^" || c === "!") {
-              braceNeg = true;
-            }
-          } else if (c === "]" && !(i3 === braceStart + 2 && braceNeg)) {
-            inBrace = false;
-          }
-          acc2 += c;
-          continue;
-        } else if (c === "[") {
-          inBrace = true;
-          braceStart = i3;
-          braceNeg = false;
-          acc2 += c;
-          continue;
-        }
-        const doRecurse = !opt.noext && isExtglobType(c) && str.charAt(i3) === "(" && extDepth <= maxDepth;
-        if (doRecurse) {
-          ast.push(acc2);
-          acc2 = "";
-          const ext2 = new _a2(c, ast);
-          i3 = _a2.#parseAST(str, ext2, i3, opt, extDepth + 1);
-          ast.push(ext2);
-          continue;
-        }
-        acc2 += c;
-      }
-      ast.push(acc2);
-      return i3;
-    }
-    let i2 = pos + 1;
-    let part = new _a2(null, ast);
-    const parts = [];
-    let acc = "";
-    while (i2 < str.length) {
-      const c = str.charAt(i2++);
-      if (escaping || c === "\\") {
-        escaping = !escaping;
-        acc += c;
-        continue;
-      }
-      if (inBrace) {
-        if (i2 === braceStart + 1) {
-          if (c === "^" || c === "!") {
-            braceNeg = true;
-          }
-        } else if (c === "]" && !(i2 === braceStart + 2 && braceNeg)) {
-          inBrace = false;
-        }
-        acc += c;
-        continue;
-      } else if (c === "[") {
-        inBrace = true;
-        braceStart = i2;
-        braceNeg = false;
-        acc += c;
-        continue;
-      }
-      const doRecurse = !opt.noext && isExtglobType(c) && str.charAt(i2) === "(" && /* c8 ignore start - the maxDepth is sufficient here */
-      (extDepth <= maxDepth || ast && ast.#canAdoptType(c));
-      if (doRecurse) {
-        const depthAdd = ast && ast.#canAdoptType(c) ? 0 : 1;
-        part.push(acc);
-        acc = "";
-        const ext2 = new _a2(c, part);
-        part.push(ext2);
-        i2 = _a2.#parseAST(str, ext2, i2, opt, extDepth + depthAdd);
-        continue;
-      }
-      if (c === "|") {
-        part.push(acc);
-        acc = "";
-        parts.push(part);
-        part = new _a2(null, ast);
-        continue;
-      }
-      if (c === ")") {
-        if (acc === "" && ast.#parts.length === 0) {
-          ast.#emptyExt = true;
-        }
-        part.push(acc);
-        acc = "";
-        ast.push(...parts, part);
-        return i2;
-      }
-      acc += c;
-    }
-    ast.type = null;
-    ast.#hasMagic = void 0;
-    ast.#parts = [str.substring(pos - 1)];
-    return i2;
-  }
-  #canAdoptWithSpace(child) {
-    return this.#canAdopt(child, adoptionWithSpaceMap);
-  }
-  #canAdopt(child, map2 = adoptionMap) {
-    if (!child || typeof child !== "object" || child.type !== null || child.#parts.length !== 1 || this.type === null) {
-      return false;
-    }
-    const gc = child.#parts[0];
-    if (!gc || typeof gc !== "object" || gc.type === null) {
-      return false;
-    }
-    return this.#canAdoptType(gc.type, map2);
-  }
-  #canAdoptType(c, map2 = adoptionAnyMap) {
-    return !!map2.get(this.type)?.includes(c);
-  }
-  #adoptWithSpace(child, index2) {
-    const gc = child.#parts[0];
-    const blank = new _a2(null, gc, this.options);
-    blank.#parts.push("");
-    gc.push(blank);
-    this.#adopt(child, index2);
-  }
-  #adopt(child, index2) {
-    const gc = child.#parts[0];
-    this.#parts.splice(index2, 1, ...gc.#parts);
-    for (const p of gc.#parts) {
-      if (typeof p === "object")
-        p.#parent = this;
-    }
-    this.#toString = void 0;
-  }
-  #canUsurpType(c) {
-    const m2 = usurpMap.get(this.type);
-    return !!m2?.has(c);
-  }
-  #canUsurp(child) {
-    if (!child || typeof child !== "object" || child.type !== null || child.#parts.length !== 1 || this.type === null || this.#parts.length !== 1) {
-      return false;
-    }
-    const gc = child.#parts[0];
-    if (!gc || typeof gc !== "object" || gc.type === null) {
-      return false;
-    }
-    return this.#canUsurpType(gc.type);
-  }
-  #usurp(child) {
-    const m2 = usurpMap.get(this.type);
-    const gc = child.#parts[0];
-    const nt = m2?.get(gc.type);
-    if (!nt)
-      return false;
-    this.#parts = gc.#parts;
-    for (const p of this.#parts) {
-      if (typeof p === "object") {
-        p.#parent = this;
-      }
-    }
-    this.type = nt;
-    this.#toString = void 0;
-    this.#emptyExt = false;
-  }
-  static fromGlob(pattern, options = {}) {
-    const ast = new _a2(null, void 0, options);
-    _a2.#parseAST(pattern, ast, 0, options, 0);
-    return ast;
-  }
-  // returns the regular expression if there's magic, or the unescaped
-  // string if not.
-  toMMPattern() {
-    if (this !== this.#root)
-      return this.#root.toMMPattern();
-    const glob = this.toString();
-    const [re, body, hasMagic, uflag] = this.toRegExpSource();
-    const anyMagic = hasMagic || this.#hasMagic || this.#options.nocase && !this.#options.nocaseMagicOnly && glob.toUpperCase() !== glob.toLowerCase();
-    if (!anyMagic) {
-      return body;
-    }
-    const flags = (this.#options.nocase ? "i" : "") + (uflag ? "u" : "");
-    return Object.assign(new RegExp(`^${re}$`, flags), {
-      _src: re,
-      _glob: glob
-    });
-  }
-  get options() {
-    return this.#options;
-  }
-  // returns the string match, the regexp source, whether there's magic
-  // in the regexp (so a regular expression is required) and whether or
-  // not the uflag is needed for the regular expression (for posix classes)
-  // TODO: instead of injecting the start/end at this point, just return
-  // the BODY of the regexp, along with the start/end portions suitable
-  // for binding the start/end in either a joined full-path makeRe context
-  // (where we bind to (^|/), or a standalone matchPart context (where
-  // we bind to ^, and not /).  Otherwise slashes get duped!
-  //
-  // In part-matching mode, the start is:
-  // - if not isStart: nothing
-  // - if traversal possible, but not allowed: ^(?!\.\.?$)
-  // - if dots allowed or not possible: ^
-  // - if dots possible and not allowed: ^(?!\.)
-  // end is:
-  // - if not isEnd(): nothing
-  // - else: $
-  //
-  // In full-path matching mode, we put the slash at the START of the
-  // pattern, so start is:
-  // - if first pattern: same as part-matching mode
-  // - if not isStart(): nothing
-  // - if traversal possible, but not allowed: /(?!\.\.?(?:$|/))
-  // - if dots allowed or not possible: /
-  // - if dots possible and not allowed: /(?!\.)
-  // end is:
-  // - if last pattern, same as part-matching mode
-  // - else nothing
-  //
-  // Always put the (?:$|/) on negated tails, though, because that has to be
-  // there to bind the end of the negated pattern portion, and it's easier to
-  // just stick it in now rather than try to inject it later in the middle of
-  // the pattern.
-  //
-  // We can just always return the same end, and leave it up to the caller
-  // to know whether it's going to be used joined or in parts.
-  // And, if the start is adjusted slightly, can do the same there:
-  // - if not isStart: nothing
-  // - if traversal possible, but not allowed: (?:/|^)(?!\.\.?$)
-  // - if dots allowed or not possible: (?:/|^)
-  // - if dots possible and not allowed: (?:/|^)(?!\.)
-  //
-  // But it's better to have a simpler binding without a conditional, for
-  // performance, so probably better to return both start options.
-  //
-  // Then the caller just ignores the end if it's not the first pattern,
-  // and the start always gets applied.
-  //
-  // But that's always going to be $ if it's the ending pattern, or nothing,
-  // so the caller can just attach $ at the end of the pattern when building.
-  //
-  // So the todo is:
-  // - better detect what kind of start is needed
-  // - return both flavors of starting pattern
-  // - attach $ at the end of the pattern when creating the actual RegExp
-  //
-  // Ah, but wait, no, that all only applies to the root when the first pattern
-  // is not an extglob. If the first pattern IS an extglob, then we need all
-  // that dot prevention biz to live in the extglob portions, because eg
-  // +(*|.x*) can match .xy but not .yx.
-  //
-  // So, return the two flavors if it's #root and the first child is not an
-  // AST, otherwise leave it to the child AST to handle it, and there,
-  // use the (?:^|/) style of start binding.
-  //
-  // Even simplified further:
-  // - Since the start for a join is eg /(?!\.) and the start for a part
-  // is ^(?!\.), we can just prepend (?!\.) to the pattern (either root
-  // or start or whatever) and prepend ^ or / at the Regexp construction.
-  toRegExpSource(allowDot) {
-    const dot = allowDot ?? !!this.#options.dot;
-    if (this.#root === this) {
-      this.#flatten();
-      this.#fillNegs();
-    }
-    if (!isExtglobAST(this)) {
-      const noEmpty = this.isStart() && this.isEnd() && !this.#parts.some((s2) => typeof s2 !== "string");
-      const src = this.#parts.map((p) => {
-        const [re, _, hasMagic, uflag] = typeof p === "string" ? _a2.#parseGlob(p, this.#hasMagic, noEmpty) : p.toRegExpSource(allowDot);
-        this.#hasMagic = this.#hasMagic || hasMagic;
-        this.#uflag = this.#uflag || uflag;
-        return re;
-      }).join("");
-      let start2 = "";
-      if (this.isStart()) {
-        if (typeof this.#parts[0] === "string") {
-          const dotTravAllowed = this.#parts.length === 1 && justDots.has(this.#parts[0]);
-          if (!dotTravAllowed) {
-            const aps = addPatternStart;
-            const needNoTrav = (
-              // dots are allowed, and the pattern starts with [ or .
-              dot && aps.has(src.charAt(0)) || // the pattern starts with \., and then [ or .
-              src.startsWith("\\.") && aps.has(src.charAt(2)) || // the pattern starts with \.\., and then [ or .
-              src.startsWith("\\.\\.") && aps.has(src.charAt(4))
-            );
-            const needNoDot = !dot && !allowDot && aps.has(src.charAt(0));
-            start2 = needNoTrav ? startNoTraversal : needNoDot ? startNoDot : "";
-          }
-        }
-      }
-      let end = "";
-      if (this.isEnd() && this.#root.#filledNegs && this.#parent?.type === "!") {
-        end = "(?:$|\\/)";
-      }
-      const final2 = start2 + src + end;
-      return [
-        final2,
-        unescape2(src),
-        this.#hasMagic = !!this.#hasMagic,
-        this.#uflag
-      ];
-    }
-    const repeated = this.type === "*" || this.type === "+";
-    const start = this.type === "!" ? "(?:(?!(?:" : "(?:";
-    let body = this.#partsToRegExp(dot);
-    if (this.isStart() && this.isEnd() && !body && this.type !== "!") {
-      const s2 = this.toString();
-      const me = this;
-      me.#parts = [s2];
-      me.type = null;
-      me.#hasMagic = void 0;
-      return [s2, unescape2(this.toString()), false, false];
-    }
-    let bodyDotAllowed = !repeated || allowDot || dot || !startNoDot ? "" : this.#partsToRegExp(true);
-    if (bodyDotAllowed === body) {
-      bodyDotAllowed = "";
-    }
-    if (bodyDotAllowed) {
-      body = `(?:${body})(?:${bodyDotAllowed})*?`;
-    }
-    let final = "";
-    if (this.type === "!" && this.#emptyExt) {
-      final = (this.isStart() && !dot ? startNoDot : "") + starNoEmpty;
-    } else {
-      const close = this.type === "!" ? (
-        // !() must match something,but !(x) can match ''
-        "))" + (this.isStart() && !dot && !allowDot ? startNoDot : "") + star + ")"
-      ) : this.type === "@" ? ")" : this.type === "?" ? ")?" : this.type === "+" && bodyDotAllowed ? ")" : this.type === "*" && bodyDotAllowed ? `)?` : `)${this.type}`;
-      final = start + body + close;
-    }
-    return [
-      final,
-      unescape2(body),
-      this.#hasMagic = !!this.#hasMagic,
-      this.#uflag
-    ];
-  }
-  #flatten() {
-    if (!isExtglobAST(this)) {
-      for (const p of this.#parts) {
-        if (typeof p === "object") {
-          p.#flatten();
-        }
-      }
-    } else {
-      let iterations = 0;
-      let done = false;
-      do {
-        done = true;
-        for (let i2 = 0; i2 < this.#parts.length; i2++) {
-          const c = this.#parts[i2];
-          if (typeof c === "object") {
-            c.#flatten();
-            if (this.#canAdopt(c)) {
-              done = false;
-              this.#adopt(c, i2);
-            } else if (this.#canAdoptWithSpace(c)) {
-              done = false;
-              this.#adoptWithSpace(c, i2);
-            } else if (this.#canUsurp(c)) {
-              done = false;
-              this.#usurp(c);
-            }
-          }
-        }
-      } while (!done && ++iterations < 10);
-    }
-    this.#toString = void 0;
-  }
-  #partsToRegExp(dot) {
-    return this.#parts.map((p) => {
-      if (typeof p === "string") {
-        throw new Error("string type in extglob ast??");
-      }
-      const [re, _, _hasMagic, uflag] = p.toRegExpSource(dot);
-      this.#uflag = this.#uflag || uflag;
-      return re;
-    }).filter((p) => !(this.isStart() && this.isEnd()) || !!p).join("|");
-  }
-  static #parseGlob(glob, hasMagic, noEmpty = false) {
-    let escaping = false;
-    let re = "";
-    let uflag = false;
-    let inStar = false;
-    for (let i2 = 0; i2 < glob.length; i2++) {
-      const c = glob.charAt(i2);
-      if (escaping) {
-        escaping = false;
-        re += (reSpecials.has(c) ? "\\" : "") + c;
-        continue;
-      }
-      if (c === "*") {
-        if (inStar)
-          continue;
-        inStar = true;
-        re += noEmpty && /^[*]+$/.test(glob) ? starNoEmpty : star;
-        hasMagic = true;
-        continue;
-      } else {
-        inStar = false;
-      }
-      if (c === "\\") {
-        if (i2 === glob.length - 1) {
-          re += "\\\\";
-        } else {
-          escaping = true;
-        }
-        continue;
-      }
-      if (c === "[") {
-        const [src, needUflag, consumed, magic] = parseClass(glob, i2);
-        if (consumed) {
-          re += src;
-          uflag = uflag || needUflag;
-          i2 += consumed - 1;
-          hasMagic = hasMagic || magic;
-          continue;
-        }
-      }
-      if (c === "?") {
-        re += qmark;
-        hasMagic = true;
-        continue;
-      }
-      re += regExpEscape(c);
-    }
-    return [re, unescape2(glob), !!hasMagic, uflag];
-  }
-};
-_a2 = AST;
-
-// node_modules/minimatch/dist/esm/escape.js
-var escape3 = (s2, { windowsPathsNoEscape = false, magicalBraces = false } = {}) => {
-  if (magicalBraces) {
-    return windowsPathsNoEscape ? s2.replace(/[?*()[\]{}]/g, "[$&]") : s2.replace(/[?*()[\]\\{}]/g, "\\$&");
-  }
-  return windowsPathsNoEscape ? s2.replace(/[?*()[\]]/g, "[$&]") : s2.replace(/[?*()[\]\\]/g, "\\$&");
+  return windowsPathsNoEscape ? s2.replace(/\[([^/\\{}])\]/g, "$1") : s2.replace(/((?!\\).|^)\[([^/\\{}])\]/g, "$1$2").replace(/\\([^/{}])/g, "$1");
 };
 
 // node_modules/minimatch/dist/esm/index.js
-var minimatch = (p, pattern, options = {}) => {
+var DEFAULT_BRACE_EXPAND_MAX = 1e5;
+var DEFAULT_GLOB_STAR_RECURSION_MAX = 200;
+var AWE_KEY = "allowWindowsEscape";
+var minimatch = (p, pattern, options) => {
   assertValidPattern(pattern);
-  if (!options.nocomment && pattern.charAt(0) === "#") {
+  if (!options?.nocomment && pattern.charAt(0) === "#") {
     return false;
   }
-  return new Minimatch(pattern, options).match(p);
+  return cachedMinimatch(pattern, options).match(p);
 };
-var starDotExtRE = /^\*+([^+@!?\*\[\(]*)$/;
-var starDotExtTest = (ext2) => (f3) => !f3.startsWith(".") && f3.endsWith(ext2);
-var starDotExtTestDot = (ext2) => (f3) => f3.endsWith(ext2);
-var starDotExtTestNocase = (ext2) => {
-  ext2 = ext2.toLowerCase();
-  return (f3) => !f3.startsWith(".") && f3.toLowerCase().endsWith(ext2);
+var cache = /* @__PURE__ */ new Map();
+var oldCache = /* @__PURE__ */ new Map();
+var cacheSize = 0;
+var cacheTotalWeight = 0;
+var cacheMax = 256;
+var cacheMaxWeight = 1 << 15;
+var cacheMaxEntryWeight = 1 << 12;
+var cacheWeight = (mm) => {
+  let w = mm.pattern.length;
+  for (const s2 of mm.globSet) {
+    w += s2.length + 1;
+    if (w > cacheMaxEntryWeight)
+      break;
+  }
+  return w;
 };
-var starDotExtTestNocaseDot = (ext2) => {
-  ext2 = ext2.toLowerCase();
-  return (f3) => f3.toLowerCase().endsWith(ext2);
+var tri = (v) => v === void 0 ? 0 : v ? 2 : 1;
+var booleanWeights = new Map(Object.keys({
+  nobrace: 0,
+  nocomment: 0,
+  nonegate: 0,
+  noglobstar: 0,
+  noext: 0,
+  nonull: 0,
+  partial: 0,
+  dot: 0,
+  nocase: 0,
+  nocaseMagicOnly: 0,
+  magicalBraces: 0,
+  matchBase: 0,
+  flipNegate: 0,
+  preserveMultipleSlashes: 0,
+  windowsNoMagicRoot: 0
+}).map((k, i2) => [k, 24 * 3 ** i2]));
+var optionsKey = (o) => {
+  let n = 0;
+  let wpe = false;
+  for (const k in o) {
+    const v = o[k];
+    switch (k) {
+      // the same test as the Minimatch constructor
+      case "windowsPathsNoEscape":
+        if (v)
+          wpe = true;
+        break;
+      case AWE_KEY:
+        if (v === false)
+          wpe = true;
+        break;
+      case "platform": {
+        const p = v || defaultPlatform;
+        if (p === defaultPlatform)
+          break;
+        if (p === "darwin")
+          n += 3;
+        else if (p === "win32")
+          n += 6;
+        else if (p === "linux")
+          n += 9;
+        else
+          return JSON.stringify(o);
+        break;
+      }
+      case "optimizationLevel":
+        if (v === void 0)
+          break;
+        n += v >= 2 ? 1 : v >= 1 ? 0 : 2;
+        break;
+      case "braceExpandMax":
+        if (v !== void 0 && v !== DEFAULT_BRACE_EXPAND_MAX) {
+          return JSON.stringify(o);
+        }
+        break;
+      case "maxGlobstarRecursion":
+        if (v !== void 0 && v !== DEFAULT_GLOB_STAR_RECURSION_MAX) {
+          return JSON.stringify(o);
+        }
+        break;
+      case "normalize":
+        if (v !== void 0)
+          return JSON.stringify(o);
+        break;
+      default:
+        n += (booleanWeights.get(k) ?? 0) * tri(v);
+    }
+  }
+  return wpe ? n + 12 : n;
 };
-var starDotStarRE = /^\*+\.\*+$/;
-var starDotStarTest = (f3) => !f3.startsWith(".") && f3.includes(".");
-var starDotStarTestDot = (f3) => f3 !== "." && f3 !== ".." && f3.includes(".");
-var dotStarRE = /^\.\*+$/;
-var dotStarTest = (f3) => f3 !== "." && f3 !== ".." && f3.startsWith(".");
-var starRE = /^\*+$/;
-var starTest = (f3) => f3.length !== 0 && !f3.startsWith(".");
-var starTestDot = (f3) => f3.length !== 0 && f3 !== "." && f3 !== "..";
-var qmarksRE = /^\?+([^+@!?\*\[\(]*)?$/;
-var qmarksTestNocase = ([$0, ext2 = ""]) => {
-  const noext = qmarksTestNoExt([$0]);
-  if (!ext2)
-    return noext;
-  ext2 = ext2.toLowerCase();
-  return (f3) => noext(f3) && f3.toLowerCase().endsWith(ext2);
+var copyOptions = (o) => {
+  const copy = /* @__PURE__ */ Object.create(null);
+  for (const k in o)
+    copy[k] = o[k];
+  return copy;
 };
-var qmarksTestNocaseDot = ([$0, ext2 = ""]) => {
-  const noext = qmarksTestNoExtDot([$0]);
-  if (!ext2)
-    return noext;
-  ext2 = ext2.toLowerCase();
-  return (f3) => noext(f3) && f3.toLowerCase().endsWith(ext2);
+var noOptions = {};
+var cachedMinimatch = (pattern, options) => {
+  options ||= noOptions;
+  const key = optionsKey(options);
+  let mm = cache.get(key)?.get(pattern);
+  if (mm)
+    return mm;
+  mm = oldCache.get(key)?.get(pattern) ?? new Minimatch(pattern, copyOptions(options));
+  const weight = cacheWeight(mm);
+  if (weight > cacheMaxEntryWeight)
+    return mm;
+  if (cacheSize >= cacheMax || cacheTotalWeight + weight > cacheMaxWeight) {
+    oldCache = cache;
+    cache = /* @__PURE__ */ new Map();
+    cacheSize = 0;
+    cacheTotalWeight = 0;
+  }
+  let byPattern = cache.get(key);
+  if (!byPattern)
+    cache.set(key, byPattern = /* @__PURE__ */ new Map());
+  byPattern.set(pattern, mm);
+  cacheSize++;
+  cacheTotalWeight += weight;
+  return mm;
 };
-var qmarksTestDot = ([$0, ext2 = ""]) => {
-  const noext = qmarksTestNoExtDot([$0]);
-  return !ext2 ? noext : (f3) => noext(f3) && f3.endsWith(ext2);
-};
-var qmarksTest = ([$0, ext2 = ""]) => {
-  const noext = qmarksTestNoExt([$0]);
-  return !ext2 ? noext : (f3) => noext(f3) && f3.endsWith(ext2);
-};
-var qmarksTestNoExt = ([$0]) => {
-  const len = $0.length;
-  return (f3) => f3.length === len && !f3.startsWith(".");
-};
-var qmarksTestNoExtDot = ([$0]) => {
-  const len = $0.length;
-  return (f3) => f3.length === len && f3 !== "." && f3 !== "..";
-};
-var defaultPlatform = typeof process === "object" && process ? typeof process.env === "object" && process.env && process.env.__MINIMATCH_TESTING_PLATFORM__ || process.platform : "posix";
+var defaultPlatform = typeof process === "object" && process ? process.env?.__MINIMATCH_TESTING_PLATFORM__ || process.platform : "posix";
 var path2 = {
   win32: { sep: "\\" },
   posix: { sep: "/" }
@@ -86254,11 +86411,10 @@ var sep = defaultPlatform === "win32" ? path2.win32.sep : path2.posix.sep;
 minimatch.sep = sep;
 var GLOBSTAR = /* @__PURE__ */ Symbol("globstar **");
 minimatch.GLOBSTAR = GLOBSTAR;
-var qmark2 = "[^/]";
-var star2 = qmark2 + "*?";
-var twoStarDot = "(?:(?!(?:\\/|^)(?:\\.{1,2})($|\\/)).)*?";
-var twoStarNoDot = "(?:(?!(?:\\/|^)\\.).)*?";
-var filter = (pattern, options = {}) => (p) => minimatch(p, pattern, options);
+var filter = (pattern, options) => {
+  let mm;
+  return (p) => (mm ??= cachedMinimatch(pattern, options)).match(p);
+};
 minimatch.filter = filter;
 var ext = (a, b = {}) => Object.assign({}, a, b);
 var defaults = (def) => {
@@ -86276,21 +86432,10 @@ var defaults = (def) => {
         return orig.defaults(ext(def, options)).Minimatch;
       }
     },
-    AST: class AST extends orig.AST {
-      /* c8 ignore start */
-      constructor(type, parent, options = {}) {
-        super(type, parent, ext(def, options));
-      }
-      /* c8 ignore stop */
-      static fromGlob(pattern, options = {}) {
-        return orig.AST.fromGlob(pattern, ext(def, options));
-      }
-    },
     unescape: (s2, options = {}) => orig.unescape(s2, ext(def, options)),
     escape: (s2, options = {}) => orig.escape(s2, ext(def, options)),
     filter: (pattern, options = {}) => orig.filter(pattern, ext(def, options)),
     defaults: (options) => orig.defaults(ext(def, options)),
-    makeRe: (pattern, options = {}) => orig.makeRe(pattern, ext(def, options)),
     braceExpand: (pattern, options = {}) => orig.braceExpand(pattern, ext(def, options)),
     match: (list, pattern, options = {}) => orig.match(list, pattern, ext(def, options)),
     sep: orig.sep,
@@ -86303,11 +86448,33 @@ var braceExpand = (pattern, options = {}) => {
   if (options.nobrace || !/\{(?:(?!\{).)*\}/.test(pattern)) {
     return [pattern];
   }
-  return expand(pattern, { max: options.braceExpandMax });
+  let p = pattern.replace(/\\\\/g, "\\\\\\\\");
+  if (options.windowsPathsNoEscape || options[AWE_KEY] === false) {
+    p = p.replace(/\[([{}])\]/g, "[\\$1]");
+  }
+  return expand(p, { max: options.braceExpandMax });
 };
 minimatch.braceExpand = braceExpand;
-var makeRe = (pattern, options = {}) => new Minimatch(pattern, options).makeRe();
-minimatch.makeRe = makeRe;
+var RANGE_MIN = 100;
+var rangeRe = /(?<![\\$])\{(-?\d+)\.\.(-?\d+)\}/g;
+var inRepeatOrNegExt = (portion, mark) => {
+  const stack = [];
+  for (let i2 = 0; i2 < portion.length; i2++) {
+    const c = portion.charAt(i2);
+    if (c === "\\") {
+      i2++;
+    } else if (c === mark) {
+      if (stack.some((t2) => t2 !== "@" && t2 !== "?"))
+        return true;
+    } else if (portion.charAt(i2 + 1) === "(" && "!?+*@".includes(c)) {
+      stack.push(c);
+      i2++;
+    } else if (c === ")") {
+      stack.pop();
+    }
+  }
+  return false;
+};
 var match2 = (list, pattern, options = {}) => {
   const mm = new Minimatch(pattern, options);
   list = list.filter((f3) => mm.match(f3));
@@ -86318,7 +86485,141 @@ var match2 = (list, pattern, options = {}) => {
 };
 minimatch.match = match2;
 var globMagic = /[?*]|[+@!]\(.*?\)|\[|\]/;
-var regExpEscape2 = (s2) => s2.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+var classEnd = (pattern, start) => {
+  let i2 = start + 1;
+  if (pattern.charAt(i2) === "!" || pattern.charAt(i2) === "^")
+    i2++;
+  let sawStart = false;
+  for (; i2 < pattern.length; i2++) {
+    const c = pattern.charAt(i2);
+    if (c === "]" && sawStart)
+      return i2;
+    sawStart = true;
+    if (c === "\\")
+      i2++;
+  }
+  return -1;
+};
+var literal = (pattern, noext) => {
+  if (!noext && (pattern === "+()" || pattern === "@()"))
+    return pattern;
+  let lit2 = "";
+  for (let i2 = 0; i2 < pattern.length; i2++) {
+    const c = pattern.charAt(i2);
+    if (c === "\\") {
+      lit2 += pattern.charAt(++i2) || c;
+    } else if (c === "*" || c === "?") {
+      return void 0;
+    } else if (c === "[") {
+      const close = classEnd(pattern, i2);
+      if (close === -1) {
+        lit2 += c;
+        continue;
+      }
+      let body = pattern.slice(i2 + 1, close);
+      if (body.startsWith("\\"))
+        body = body.slice(1);
+      if ([...body].length !== 1 || "!^".includes(pattern.charAt(i2 + 1))) {
+        return void 0;
+      }
+      lit2 += body;
+      i2 = close;
+    } else if (!noext && "+@!".includes(c) && pattern.charAt(i2 + 1) === "(" && pattern.includes(")", i2 + 2)) {
+      return void 0;
+    } else {
+      lit2 += c;
+    }
+  }
+  return lit2;
+};
+var MAX_EXTGLOBS = 256;
+var extglobCount = (pattern) => {
+  let n = 0;
+  for (let i2 = 0; i2 < pattern.length - 1; i2++) {
+    const c = pattern.charAt(i2);
+    if (c === "\\") {
+      i2++;
+    } else if ("+@!?*".includes(c) && pattern.charAt(i2 + 1) === "(") {
+      n++;
+      i2++;
+    }
+  }
+  return n;
+};
+var assertValidExtglobs = (pattern) => {
+  if (extglobCount(pattern) > MAX_EXTGLOBS) {
+    throw new TypeError("pattern has too many extglobs");
+  }
+};
+var extSafe = (pattern) => {
+  if (/^[?*+@]\(\)$/.test(pattern) || pattern.includes("[:"))
+    return false;
+  let depth = 0;
+  for (let i2 = 0; i2 < pattern.length; i2++) {
+    const c = pattern.charAt(i2);
+    if (c === "\\") {
+      if (++i2 === pattern.length)
+        return false;
+    } else if (c === "[") {
+      const close = classEnd(pattern, i2);
+      if (close !== -1)
+        i2 = close;
+    } else if ("+@!?*".includes(c) && pattern.charAt(i2 + 1) === "(") {
+      depth++;
+      i2++;
+    } else if (c === ")") {
+      if (!depth--)
+        return false;
+    } else if (c === "|" && !depth) {
+      return false;
+    }
+  }
+  return !depth;
+};
+var lastSplit;
+var lastChecked;
+var portionMatch = (p, f3) => typeof p === "string" ? f3 === p : f3 !== "" && p.testUnchecked(f3);
+var endIndex = (p, last, lastStart, prev, prevStart) => portionMatch(p, last) ? lastStart : prev !== void 0 && portionMatch(p, prev) ? prevStart : -1;
+var isDots = (p) => p === "." || p === "..";
+var isDrive = (p) => typeof p === "string" && /^[a-z]:$/i.test(p);
+var isLongUNC = (p) => typeof p === "string" && /^unc$/i.test(p);
+var uncHost = (p) => {
+  if (p[0] !== "" || p[1] !== "")
+    return -1;
+  const h2 = p[2] !== "?" ? 2 : isLongUNC(p[3]) ? 4 : -1;
+  const host = p[h2];
+  const share = p[h2 + 1];
+  return h2 !== -1 && host !== void 0 && host !== "" && host !== GLOBSTAR && share !== void 0 && share !== "" && share !== GLOBSTAR ? h2 : -1;
+};
+var walkable = (p, dot) => !isDots(p) && (dot || !p.startsWith("."));
+var dotPortion = (f3, start, end, dot, sep3) => {
+  for (let k = start; k < end; ) {
+    if (f3.charCodeAt(k) === 46) {
+      if (!dot)
+        return true;
+      const n = f3.charCodeAt(k + 1) === 46 ? k + 2 : k + 1;
+      if (n >= end || isSep(f3.charCodeAt(n), sep3))
+        return true;
+    }
+    const s2 = nextSep(f3, k, sep3);
+    if (s2 === -1)
+      return false;
+    k = s2 + 1;
+    while (k < end && isSep(f3.charCodeAt(k), sep3))
+      k++;
+  }
+  return false;
+};
+var isSep = (c, sep3) => sep3 === "/" ? c === 47 : sep3 === "\\" ? c === 92 : c === 47 || c === 92;
+var nextSep = (f3, from14, sep3) => {
+  if (sep3 !== "both")
+    return f3.indexOf(sep3, from14);
+  const s2 = f3.indexOf("/", from14);
+  const b = f3.indexOf("\\", from14);
+  return s2 === -1 ? b : b === -1 ? s2 : Math.min(s2, b);
+};
+var lastSep = (f3, from14, sep3) => sep3 !== "both" ? f3.lastIndexOf(sep3, from14) : Math.max(f3.lastIndexOf("/", from14), f3.lastIndexOf("\\", from14));
+var PENDING = {};
 var Minimatch = class {
   options;
   set;
@@ -86337,22 +86638,42 @@ var Minimatch = class {
   platform;
   windowsNoMagicRoot;
   maxGlobstarRecursion;
-  regexp;
+  // the path can be checked against the last portion, and the string
+  // portions, of each row before it is split. See #canMatch.
+  #endCheck;
+  #literalCheck;
+  // level 2 resolves `.` and `..` portions in the path
+  #level2;
+  // the unicode normalization form, if any
+  #form;
+  // the string portions of each row in the set
+  #literals = [];
+  // the rows that #canMatch can match without splitting the path
+  #shapes = [];
+  // the rows whose last portion can be checked against the path's
+  #endRows = [];
+  // brace expansion can make the same portion in many rows, so they
+  // share one Matcher, and the states that it caches
+  #matchers = /* @__PURE__ */ new Map();
+  // parse() returns PENDING in place of a Matcher
+  #pending = false;
+  // the char that marks numeric ranges in globSet, if any
+  #rangeMark;
+  // the GlobstarParts of each pattern row, by start index and partial
+  #globstarParts = /* @__PURE__ */ new WeakMap();
   constructor(pattern, options = {}) {
     assertValidPattern(pattern);
     options = options || {};
     this.options = options;
-    this.maxGlobstarRecursion = options.maxGlobstarRecursion ?? 200;
+    this.maxGlobstarRecursion = options.maxGlobstarRecursion ?? DEFAULT_GLOB_STAR_RECURSION_MAX;
     this.pattern = pattern;
     this.platform = options.platform || defaultPlatform;
     this.isWindows = this.platform === "win32";
-    const awe = "allowWindowsEscape";
-    this.windowsPathsNoEscape = !!options.windowsPathsNoEscape || options[awe] === false;
+    this.windowsPathsNoEscape = !!options.windowsPathsNoEscape || options[AWE_KEY] === false;
     if (this.windowsPathsNoEscape) {
       this.pattern = this.pattern.replace(/\\/g, "/");
     }
     this.preserveMultipleSlashes = !!options.preserveMultipleSlashes;
-    this.regexp = null;
     this.negate = false;
     this.nonegate = !!options.nonegate;
     this.comment = false;
@@ -86363,7 +86684,58 @@ var Minimatch = class {
     this.globSet = [];
     this.globParts = [];
     this.set = [];
+    this.#endCheck = !this.preserveMultipleSlashes;
+    this.#level2 = (options.optimizationLevel ?? 1) >= 2;
+    const n = options.normalize;
+    this.#form = n === true ? "NFC" : n || void 0;
     this.make();
+    const drives = this.set.map((row) => this.#rootIndex(row));
+    this.#endRows = this.set.map((row, r2) => this.#endCheck && row.length - 1 > drives[r2]);
+    this.#literals = this.set.map((row, r2) => {
+      const end = this.#endRows[r2] ? row.length - 1 : row.length;
+      const lits = row.slice(drives[r2] + 1, end).filter((p) => typeof p === "string" && !!p);
+      return [...new Set(lits)];
+    });
+    this.#literalCheck = this.#literals.some((l) => l.length);
+    this.#shapes = this.set.map((row, r2) => {
+      const [p0, p1, p2] = row;
+      if (this.#endRows[r2] && row.length === 2) {
+        if (p0 === GLOBSTAR && p1 !== GLOBSTAR)
+          return "tail";
+      }
+      if (this.#endRows[r2] && options.matchBase && row.length === 1 && p0 !== GLOBSTAR && p0 !== "") {
+        return "base";
+      }
+      if (!this.#endCheck || drives[r2] !== -1)
+        return void 0;
+      if (row.length === 3 && p0 === GLOBSTAR && p2 === GLOBSTAR && p1 !== GLOBSTAR && p1 !== "" && // the portion between is only matched below this limit
+      this.maxGlobstarRecursion > 0) {
+        return "mid";
+      }
+      if (row.length === 2 && p1 === GLOBSTAR && p0 !== GLOBSTAR && p0 !== "") {
+        return "head";
+      }
+      return void 0;
+    });
+  }
+  // a string portion of a pattern, normalized if the option is set
+  #norm(p) {
+    return this.#form ? p.normalize(this.#form) : p;
+  }
+  // On Windows, the index of the last root portion of a row, as
+  // #matchRow finds it: 0 for `c:/...`, 3 for `//?/c:/...` and
+  // `//host/share/...`, and 5 for `//?/UNC/host/share/...`. Otherwise
+  // -1.
+  #rootIndex(row) {
+    if (!this.isWindows)
+      return -1;
+    if (isDrive(row[0]))
+      return 0;
+    const uncDrive = row[0] === "" && row[1] === "" && row[2] === "?" && isDrive(row[3]);
+    if (uncDrive)
+      return 3;
+    const h2 = uncHost(row);
+    return h2 === -1 ? -1 : h2 + 1;
   }
   hasMagic() {
     if (this.options.magicalBraces && this.set.length > 1) {
@@ -86377,8 +86749,6 @@ var Minimatch = class {
     }
     return false;
   }
-  debug(..._) {
-  }
   make() {
     const pattern = this.pattern;
     const options = this.options;
@@ -86391,40 +86761,149 @@ var Minimatch = class {
       return;
     }
     this.parseNegate();
-    this.globSet = [...new Set(this.braceExpand())];
-    if (options.debug) {
-      this.debug = (...args) => console.error(...args);
-    }
-    this.debug(this.pattern, this.globSet);
-    const rawGlobParts = this.globSet.map((s2) => this.slashSplit(s2));
+    this.globSet = [...new Set(this.#expandBraces())];
+    const rawGlobParts = this.globSet.map((s2) => this.#slashSplit(s2));
     this.globParts = this.preprocess(rawGlobParts);
-    this.debug(this.pattern, this.globParts);
+    this.#pending = true;
     let set = this.globParts.map((s2, _, __) => {
       if (this.isWindows && this.windowsNoMagicRoot) {
-        const isUNC = s2[0] === "" && s2[1] === "" && (s2[2] === "?" || !globMagic.test(s2[2])) && !globMagic.test(s2[3]);
-        const isDrive = /^[a-z]:/i.test(s2[0]);
+        const n = s2[2] === "?" && isLongUNC(s2[3]) ? 6 : 4;
+        const isUNC = s2[0] === "" && s2[1] === "" && (s2[2] === "?" || !globMagic.test(s2[2])) && s2.slice(3, n).every((p) => !globMagic.test(p));
+        const isDrive2 = /^[a-z]:/i.test(s2[0]);
         if (isUNC) {
           return [
-            ...s2.slice(0, 4),
-            ...s2.slice(4).map((ss) => this.parse(ss))
+            ...s2.slice(0, n).map((p) => this.#norm(p)),
+            ...s2.slice(n).map((ss) => this.parse(ss))
           ];
-        } else if (isDrive) {
-          return [s2[0], ...s2.slice(1).map((ss) => this.parse(ss))];
+        } else if (isDrive2) {
+          return [
+            this.#norm(s2[0]),
+            ...s2.slice(1).map((ss) => this.parse(ss))
+          ];
         }
       }
       return s2.map((ss) => this.parse(ss));
     });
-    this.debug(this.pattern, set);
     this.set = set.filter((s2) => s2.indexOf(false) === -1);
     if (this.isWindows) {
       for (let i2 = 0; i2 < this.set.length; i2++) {
         const p = this.set[i2];
-        if (p[0] === "" && p[1] === "" && this.globParts[i2][2] === "?" && typeof p[3] === "string" && /^[a-z]:$/i.test(p[3])) {
+        if (p[0] === "" && p[1] === "" && this.globParts[i2][2] === "?" && (isDrive(p[3]) || isLongUNC(this.globParts[i2][3]))) {
+          if (isLongUNC(this.globParts[i2][3]))
+            p[3] = "UNC";
           p[2] = "?";
         }
       }
     }
-    this.debug(this.pattern, this.set);
+    if (!options.noext)
+      this.mergeRows();
+    this.#pending = false;
+    this.set.forEach((row, i2) => {
+      for (let k = 0; k < row.length; k++) {
+        if (row[k] === PENDING) {
+          row[k] = this.parse(this.globParts[i2][k]);
+        }
+      }
+    });
+  }
+  // Merge rows that only differ in one portion, where each of them
+  // is a Matcher, into one row that matches any of them with
+  // `@(a|b|...)`. Then a path is only walked once for all of them,
+  // for example with `**/*.{js,ts}`.
+  mergeRows() {
+    let merged = true;
+    while (merged) {
+      merged = false;
+      if (this.set.length < 2)
+        return;
+      let keys = this.#mergeKeys();
+      const len = Math.max(0, ...this.set.map((r2) => r2.length));
+      for (let k = 0; k < len; k++) {
+        const groups = /* @__PURE__ */ new Map();
+        const R = this.set.length + 1;
+        this.set.forEach((row, i2) => {
+          if (!(row[k] instanceof Matcher || row[k] === PENDING) || !extSafe(this.globParts[i2][k])) {
+            return;
+          }
+          const { pre, suf } = keys[i2];
+          const key = pre[k] * R + suf[k + 1];
+          const g = groups.get(key);
+          if (g)
+            g.push(i2);
+          else
+            groups.set(key, [i2]);
+        });
+        const drop = /* @__PURE__ */ new Set();
+        for (const g of groups.values()) {
+          if (g.length < 2)
+            continue;
+          const [first, ...rest] = g;
+          const alts = g.map((i2) => this.globParts[i2][k]);
+          const glob = `@(${alts.join("|")})`;
+          if (extglobCount(glob) > MAX_EXTGLOBS)
+            continue;
+          this.globParts[first][k] = glob;
+          this.set[first][k] = this.parse(glob);
+          for (const i2 of rest)
+            drop.add(i2);
+        }
+        if (drop.size) {
+          merged = true;
+          this.set = this.set.filter((_, i2) => !drop.has(i2));
+          this.globParts = this.globParts.filter((_, i2) => !drop.has(i2));
+          if (this.set.length < 2)
+            return;
+          keys = this.#mergeKeys();
+        }
+      }
+    }
+  }
+  // For each row, number ids for its prefixes and suffixes, such that
+  // pre[k] identifies parts[0..k) and suf[k] identifies parts[k..n).
+  // Two rows are the same other than at portion k exactly when they
+  // have the same pre[k] and suf[k + 1]. This is linear in the size of
+  // the rows, where joining the whole row for every k was quadratic.
+  #mergeKeys() {
+    const partIds = /* @__PURE__ */ new Map();
+    const ids = this.globParts.map((parts) => parts.map((s2) => {
+      let id = partIds.get(s2);
+      if (id === void 0)
+        partIds.set(s2, id = partIds.size);
+      return id;
+    }));
+    const P = partIds.size;
+    const len = Math.max(0, ...ids.map((r2) => r2.length));
+    const keys = ids.map((r2) => ({
+      pre: [0],
+      suf: new Array(r2.length + 1).fill(0)
+    }));
+    for (let k = 0; k < len; k++) {
+      const m2 = /* @__PURE__ */ new Map();
+      ids.forEach((r2, i2) => {
+        if (k >= r2.length)
+          return;
+        const { pre } = keys[i2];
+        const key = pre[k] * P + r2[k];
+        let id = m2.get(key);
+        if (id === void 0)
+          m2.set(key, id = m2.size + 1);
+        pre.push(id);
+      });
+    }
+    for (let k = len - 1; k >= 0; k--) {
+      const m2 = /* @__PURE__ */ new Map();
+      ids.forEach((r2, i2) => {
+        if (k >= r2.length)
+          return;
+        const { suf } = keys[i2];
+        const key = suf[k + 1] * P + r2[k];
+        let id = m2.get(key);
+        if (id === void 0)
+          m2.set(key, id = m2.size + 1);
+        suf[k] = id;
+      });
+    }
+    return keys;
   }
   // various transforms to equivalent pattern sets that are
   // faster to process in a filesystem walk.  The goal is to
@@ -86433,10 +86912,10 @@ var Minimatch = class {
   // of patterns that we have to process.
   preprocess(globParts) {
     if (this.options.noglobstar) {
-      for (let i2 = 0; i2 < globParts.length; i2++) {
-        for (let j = 0; j < globParts[i2].length; j++) {
-          if (globParts[i2][j] === "**") {
-            globParts[i2][j] = "*";
+      for (const partset of globParts) {
+        for (let j = 0; j < partset.length; j++) {
+          if (partset[j] === "**") {
+            partset[j] = "*";
           }
         }
       }
@@ -86471,13 +86950,14 @@ var Minimatch = class {
   // get rid of adjascent ** and resolve .. portions
   levelOneOptimize(globParts) {
     return globParts.map((parts) => {
+      const root = this.#rootIndex(parts) + 1;
       parts = parts.reduce((set, part) => {
         const prev = set[set.length - 1];
         if (part === "**" && prev === "**") {
           return set;
         }
         if (part === "..") {
-          if (prev && prev !== ".." && prev !== "." && prev !== "**") {
+          if (set.length > root && prev && prev !== ".." && prev !== "." && prev !== "**") {
             set.pop();
             return set;
           }
@@ -86488,10 +86968,188 @@ var Minimatch = class {
       return parts.length === 0 ? [""] : parts;
     });
   }
-  levelTwoFileOptimize(parts) {
-    if (!Array.isArray(parts)) {
-      parts = this.slashSplit(parts);
+  // Check the path against each row before it is split. 'no' if no
+  // row can match, so it does not need to be split. 'yes' if a row of
+  // `**` and one more portion matches. 'maybe' if it must be split to
+  // know. None of this applies with partial, where the path can end
+  // before the row does.
+  //
+  // On Windows, `\` is a separator in the path too, and the portions of
+  // a row up to its drive letter or UNC share are not checked (see
+  // #rootIndex).
+  //
+  // Each string portion of a row must be a portion of the path, so the
+  // path must contain it. Level 2 can only take portions out of the
+  // path, so this is still true then.
+  //
+  // The last portion of a row must match the last portion of the path,
+  // or the one before a trailing `/` (as a/* and a/**/* match a/b/).
+  // This does not apply to rows that end in **, rows that end in a
+  // root, or preserveMultipleSlashes (which can leave more
+  // than one '' at the end). At level 2, it does not apply if that
+  // portion is `.` or `..`, which can be
+  // resolved away. Level 2 only takes other portions out of the
+  // middle of the path.
+  //
+  // A row of `**/x` then matches if the ** can walk the portions
+  // before the one that x matches, the same as #matchGlobstar. At
+  // level 2, this is only known if none of them are `.` or `..`, so
+  // that the path does not change when it is resolved.
+  #canMatch(f3) {
+    const sep3 = !this.isWindows || !f3.includes("\\") ? "/" : f3.includes("/") ? "both" : "\\";
+    let ends = this.#endCheck ? 0 : -1;
+    let last = "";
+    let lastStart = 0;
+    let prev;
+    let prevStart = 0;
+    const dot = !!this.options.dot;
+    ROWS: for (let r2 = 0; r2 < this.set.length; r2++) {
+      const row = this.set[r2];
+      const p = row[row.length - 1];
+      let end = ends !== -1 && this.#endRows[r2] && p !== GLOBSTAR;
+      if (end && ends === 0) {
+        const i2 = lastSep(f3, f3.length, sep3);
+        lastStart = i2 + 1;
+        last = f3.slice(lastStart);
+        if (last === "" && i2 >= 0) {
+          let j = i2;
+          while (j > 0 && isSep(f3.charCodeAt(j - 1), sep3))
+            j--;
+          prevStart = j === 0 ? 0 : lastSep(f3, j - 1, sep3) + 1;
+          prev = f3.slice(prevStart, j);
+        }
+        const resolves = this.#level2 && (isDots(last) || last === "" && prev !== void 0 && isDots(prev));
+        ends = resolves ? -1 : 1;
+        end = !resolves;
+      }
+      let tailStart = -1;
+      if (end && typeof p === "string") {
+        tailStart = endIndex(p, last, lastStart, prev, prevStart);
+        if (tailStart === -1)
+          continue;
+      }
+      if (this.#literalCheck) {
+        for (const l of this.#literals[r2]) {
+          if (!f3.includes(l))
+            continue ROWS;
+        }
+      }
+      if (end && typeof p === "object") {
+        tailStart = endIndex(p, last, lastStart, prev, prevStart);
+        if (tailStart === -1)
+          continue;
+      }
+      const shape = this.#shapes[r2];
+      if (shape === "base" && end)
+        return "yes";
+      if (shape === "tail" && end) {
+        if (this.#level2 && dotPortion(f3, 0, tailStart, true, sep3)) {
+          return "maybe";
+        }
+        if (!dotPortion(f3, 0, tailStart, dot, sep3))
+          return "yes";
+        continue;
+      }
+      if (shape === "mid" || shape === "head") {
+        const m2 = this.#walk(f3, row, shape === "head", dot, sep3);
+        if (m2 !== "no")
+          return m2;
+        continue;
+      }
+      return "maybe";
     }
+    return "no";
+  }
+  // Match a row of a known shape against the split path, the same as
+  // #matchGlobstar and #matchGlobStarBodySections do. None of these
+  // rows have a drive letter, so they start at the first portion.
+  #matchShape(file, row, shape) {
+    const dot = !!this.options.dot;
+    const n = file.length;
+    if (shape === "head") {
+      if (n < 2 || !portionMatch(row[0], file[0])) {
+        return false;
+      }
+      for (let i2 = 1; i2 < n; i2++)
+        if (!walkable(file[i2], dot))
+          return false;
+      return true;
+    }
+    const x2 = row[1];
+    if (shape === "tail") {
+      let t2 = n - 1;
+      if (!portionMatch(x2, file[t2])) {
+        if (file[t2] !== "" || n === 1 || !portionMatch(x2, file[--t2])) {
+          return false;
+        }
+      }
+      for (let i2 = 0; i2 < t2; i2++)
+        if (!walkable(file[i2], dot))
+          return false;
+      return true;
+    }
+    for (let k = 0; k < n; k++) {
+      if (portionMatch(x2, file[k]) && k + 1 < n) {
+        let i2 = k + 1;
+        while (i2 < n && walkable(file[i2], dot))
+          i2++;
+        if (i2 === n)
+          return true;
+      }
+      if (!walkable(file[k], dot))
+        return false;
+    }
+    return false;
+  }
+  // Match a row of `**/x/**` or `x/**` against the path, the same as
+  // #matchGlobstar and #matchGlobStarBodySections do once it is split.
+  // x must match a portion (the first one, for `x/**`), the ** before
+  // it must be able to walk the portions before that one, and there
+  // must be a portion after it, which the ** after it can walk. At
+  // level 2, this is only known if no portion is `.` or `..`.
+  #walk(f3, row, head, dot, sep3) {
+    if (this.#level2 && dotPortion(f3, 0, f3.length, true, sep3))
+      return "maybe";
+    const x2 = row[head ? 0 : 1];
+    let s2 = 0;
+    for (let e2 = nextSep(f3, s2, sep3); e2 !== -1; e2 = nextSep(f3, s2, sep3)) {
+      let next = e2 + 1;
+      while (next < f3.length && isSep(f3.charCodeAt(next), sep3))
+        next++;
+      const hit = typeof x2 === "string" ? e2 - s2 === x2.length && f3.startsWith(x2, s2) : e2 > s2 && x2.testUnchecked(f3.slice(s2, e2));
+      if (hit && !dotPortion(f3, next, f3.length, dot, sep3))
+        return "yes";
+      if (head || dotPortion(f3, s2, next, dot, sep3))
+        return "no";
+      s2 = next;
+    }
+    return "no";
+  }
+  // the last split, if it was the same path with the same split
+  // settings
+  #cachedSplit(f3) {
+    const last = lastSplit;
+    return last?.f === f3 && last.isWindows === this.isWindows && last.preserveMultipleSlashes === this.preserveMultipleSlashes && last.normalize === this.#form ? last : void 0;
+  }
+  // split a path for match(), and keep the parts for the next call
+  #split(f3) {
+    const { isWindows, preserveMultipleSlashes } = this;
+    let parts = this.#slashSplit(isWindows ? f3.split("\\").join("/") : f3);
+    const normalize3 = this.#form;
+    if (normalize3)
+      parts = parts.map((p) => p.normalize(normalize3));
+    lastSplit = {
+      f: f3,
+      isWindows,
+      preserveMultipleSlashes,
+      normalize: normalize3,
+      parts
+    };
+    return lastSplit;
+  }
+  // resolve `.` and `..` portions of a path, for level 2
+  #levelTwoFileOptimize(file) {
+    const parts = [...file];
     let didSomething = false;
     do {
       didSomething = false;
@@ -86511,13 +87169,14 @@ var Minimatch = class {
           parts.pop();
         }
       }
-      let dd = 0;
+      const root = this.#rootIndex(parts) + 1;
+      let dd = root;
       while (-1 !== (dd = parts.indexOf("..", dd + 1))) {
         const p = parts[dd - 1];
         if (p && p !== "." && p !== ".." && p !== "**") {
           didSomething = true;
           parts.splice(dd - 1, 2);
-          dd -= 2;
+          dd = Math.max(dd - 2, root);
         }
       }
     } while (didSomething);
@@ -86542,6 +87201,9 @@ var Minimatch = class {
   // **/*/<rest> -> */**/<rest> <== not valid because ** doesn't follow
   // this WOULD be allowed if ** did follow symlinks, or * didn't
   firstPhasePreProcess(globParts) {
+    const { braceExpandMax = DEFAULT_BRACE_EXPAND_MAX } = this.options;
+    let splitCells = 0;
+    const maxSplitCells = 1e6;
     let didSomething = false;
     do {
       didSomething = false;
@@ -86563,10 +87225,15 @@ var Minimatch = class {
           if (!p || p === "." || p === ".." || !p2 || p2 === "." || p2 === "..") {
             continue;
           }
+          const addedCells = parts.length - 1;
+          if (globParts.length >= braceExpandMax || splitCells + addedCells > maxSplitCells) {
+            throw new RangeError(`optimizationLevel 2: too many patterns from '**/..'`);
+          }
           didSomething = true;
           parts.splice(gs, 1);
           const other = parts.slice(0);
           other[gs] = "**";
+          splitCells += addedCells;
           globParts.push(other);
           gs--;
         }
@@ -86586,7 +87253,8 @@ var Minimatch = class {
             parts.pop();
           }
         }
-        let dd = 0;
+        const root = this.#rootIndex(parts) + 1;
+        let dd = root;
         while (-1 !== (dd = parts.indexOf("..", dd + 1))) {
           const p = parts[dd - 1];
           if (p && p !== "." && p !== ".." && p !== "**") {
@@ -86596,7 +87264,7 @@ var Minimatch = class {
             parts.splice(dd - 1, 2, ...splin);
             if (parts.length === 0)
               parts.push("");
-            dd -= 2;
+            dd = Math.max(dd - 2, root);
           }
         }
       }
@@ -86604,60 +87272,53 @@ var Minimatch = class {
     return globParts;
   }
   // second phase: multi-pattern dedupes
-  // {<pre>/*/<rest>,<pre>/<p>/<rest>} -> <pre>/*/<rest>
   // {<pre>/<rest>,<pre>/<rest>} -> <pre>/<rest>
-  // {<pre>/**/<rest>,<pre>/<rest>} -> <pre>/**/<rest>
-  //
-  // {<pre>/**/<rest>,<pre>/**/<p>/<rest>} -> <pre>/**/<rest>
-  // ^-- not valid because ** doens't follow symlinks
+  // {<pre>/*/<rest>,<pre>/<p>/<rest>} -> <pre>/*/<rest>
   secondPhasePreProcess(globParts) {
-    for (let i2 = 0; i2 < globParts.length - 1; i2++) {
-      for (let j = i2 + 1; j < globParts.length; j++) {
-        const matched = this.partsMatch(globParts[i2], globParts[j], !this.preserveMultipleSlashes);
-        if (matched) {
-          globParts[i2] = [];
-          globParts[j] = matched;
-          break;
-        }
-      }
-    }
-    return globParts.filter((gs) => gs.length);
-  }
-  partsMatch(a, b, emptyGSMatch = false) {
-    let ai = 0;
-    let bi = 0;
-    let result = [];
-    let which = "";
-    while (ai < a.length && bi < b.length) {
-      if (a[ai] === b[bi]) {
-        result.push(which === "b" ? b[bi] : a[ai]);
-        ai++;
-        bi++;
-      } else if (emptyGSMatch && a[ai] === "**" && b[bi] === a[ai + 1]) {
-        result.push(a[ai]);
-        ai++;
-      } else if (emptyGSMatch && b[bi] === "**" && a[ai] === b[bi + 1]) {
-        result.push(b[bi]);
-        bi++;
-      } else if (a[ai] === "*" && b[bi] && (this.options.dot || !b[bi].startsWith(".")) && b[bi] !== "**") {
-        if (which === "b")
-          return false;
-        which = "a";
-        result.push(a[ai]);
-        ai++;
-        bi++;
-      } else if (b[bi] === "*" && a[ai] && (this.options.dot || !a[ai].startsWith(".")) && a[ai] !== "**") {
-        if (which === "a")
-          return false;
-        which = "b";
-        result.push(b[bi]);
-        ai++;
-        bi++;
-      } else {
+    const keys = /* @__PURE__ */ new Set();
+    const rows = globParts.filter((parts) => {
+      const key = parts.join("/");
+      if (keys.has(key))
         return false;
+      keys.add(key);
+      return true;
+    });
+    const stars = /* @__PURE__ */ new Map();
+    for (const parts of rows) {
+      const s2 = [];
+      for (let i2 = 0; i2 < parts.length; i2++) {
+        if (parts[i2] === "*")
+          s2.push(i2);
       }
+      if (s2.length)
+        stars.set(s2.join(","), s2);
     }
-    return a.length === b.length && result;
+    if (!stars.size || rows.length * stars.size > 1e5)
+      return rows;
+    const { dot } = this.options;
+    return rows.filter((parts) => {
+      for (const s2 of stars.values()) {
+        if (s2[s2.length - 1] >= parts.length)
+          continue;
+        const c = [...parts];
+        let ok = true;
+        let changed = false;
+        for (const i2 of s2) {
+          const p = parts[i2];
+          if (p === "*")
+            continue;
+          if (!p || p === "**" || !dot && p.startsWith(".")) {
+            ok = false;
+            break;
+          }
+          c[i2] = "*";
+          changed = true;
+        }
+        if (ok && changed && keys.has(c.join("/")))
+          return false;
+      }
+      return true;
+    });
   }
   parseNegate() {
     if (this.nonegate)
@@ -86673,15 +87334,28 @@ var Minimatch = class {
       this.pattern = pattern.slice(negateOffset);
     this.negate = negate;
   }
-  // set partial to true to test if, for example,
-  // "/a/b" matches the start of "/*/b/*/d"
-  // Partial means, if you run out of file before you run
-  // out of pattern, then that's fine, as long as all
-  // the parts match.
-  matchOne(file, pattern, partial = false) {
+  // Match the parts of a path against one row of the set. `resolved`
+  // is the parts after level 2 resolves `.` and `..` in them, or the
+  // same parts below level 2. Set partial to true to test if, for
+  // example, "/a/b" matches the start of "/*/b/*/d". Partial means, if
+  // you run out of file before you run out of pattern, then that's
+  // fine, as long as all the parts match.
+  #matchRow(file, resolved, pattern, partial) {
     let fileStartIndex = 0;
     let patternStartIndex = 0;
-    if (this.isWindows) {
+    const fh = this.isWindows ? uncHost(resolved) : -1;
+    const ph = fh === -1 ? -1 : uncHost(pattern);
+    if (ph !== -1) {
+      const host = pattern[ph];
+      const share = pattern[ph + 1];
+      if (typeof host !== "string" || typeof share !== "string") {
+        fileStartIndex = fh;
+        patternStartIndex = ph;
+      } else if (resolved[fh].toLowerCase() === host.toLowerCase() && resolved[fh + 1].toLowerCase() === share.toLowerCase()) {
+        fileStartIndex = fh + 2;
+        patternStartIndex = ph + 2;
+      }
+    } else if (this.isWindows) {
       const fileDrive = typeof file[0] === "string" && /^[a-z]:$/i.test(file[0]);
       const fileUNC = !fileDrive && file[0] === "" && file[1] === "" && file[2] === "?" && /^[a-z]:$/i.test(file[3]);
       const patternDrive = typeof pattern[0] === "string" && /^[a-z]:$/i.test(pattern[0]);
@@ -86694,36 +87368,22 @@ var Minimatch = class {
           pattern[pdi]
         ];
         if (fd.toLowerCase() === pd.toLowerCase()) {
-          pattern[pdi] = fd;
-          patternStartIndex = pdi;
-          fileStartIndex = fdi;
+          patternStartIndex = pdi + 1;
+          fileStartIndex = fdi + 1;
         }
       }
     }
-    const { optimizationLevel = 1 } = this.options;
-    if (optimizationLevel >= 2) {
-      file = this.levelTwoFileOptimize(file);
-    }
+    file = resolved;
     if (pattern.includes(GLOBSTAR)) {
       return this.#matchGlobstar(file, pattern, partial, fileStartIndex, patternStartIndex);
     }
     return this.#matchOne(file, pattern, partial, fileStartIndex, patternStartIndex);
   }
   #matchGlobstar(file, pattern, partial, fileIndex, patternIndex) {
-    const firstgs = pattern.indexOf(GLOBSTAR, patternIndex);
-    const lastgs = pattern.lastIndexOf(GLOBSTAR);
-    const [head, body, tail] = partial ? [
-      pattern.slice(patternIndex, firstgs),
-      pattern.slice(firstgs + 1),
-      []
-    ] : [
-      pattern.slice(patternIndex, firstgs),
-      pattern.slice(firstgs + 1, lastgs),
-      pattern.slice(lastgs + 1)
-    ];
+    const { head, body, tail, segments } = this.#getGlobstarParts(pattern, partial, patternIndex);
     if (head.length) {
-      const fileHead = file.slice(fileIndex, fileIndex + head.length);
-      if (!this.#matchOne(fileHead, head, partial, 0, 0)) {
+      const headEnd = fileIndex + head.length;
+      if (!this.#matchOne(file, head, partial, fileIndex, 0, headEnd)) {
         return false;
       }
       fileIndex += head.length;
@@ -86749,8 +87409,8 @@ var Minimatch = class {
     }
     if (!body.length) {
       let sawSome = !!fileTailMatch;
-      for (let i3 = fileIndex; i3 < file.length - fileTailMatch; i3++) {
-        const f3 = String(file[i3]);
+      for (let i2 = fileIndex; i2 < file.length - fileTailMatch; i2++) {
+        const f3 = String(file[i2]);
         sawSome = true;
         if (f3 === "." || f3 === ".." || !this.options.dot && f3.startsWith(".")) {
           return false;
@@ -86758,33 +87418,57 @@ var Minimatch = class {
       }
       return partial || sawSome;
     }
-    const bodySegments = [[[], 0]];
-    let currentBody = bodySegments[0];
+    return !!this.#matchGlobStarBodySections(file, segments, file.length - fileTailMatch, fileIndex, 0, partial, 0, !!fileTailMatch, /* @__PURE__ */ new Set());
+  }
+  // Split the pattern into head, tail, and middle of ** delimited
+  // parts. The tail has to be at the end, and the others just have to
+  // be found in order from the head. These only depend on the pattern
+  // row, so they are kept for the next path.
+  #getGlobstarParts(pattern, partial, patternIndex) {
+    let byStart = this.#globstarParts.get(pattern);
+    if (!byStart) {
+      byStart = [];
+      this.#globstarParts.set(pattern, byStart);
+    }
+    const key = patternIndex * 2 + (partial ? 1 : 0);
+    const found = byStart[key];
+    if (found)
+      return found;
+    const firstgs = pattern.indexOf(GLOBSTAR, patternIndex);
+    const lastgs = pattern.lastIndexOf(GLOBSTAR);
+    const head = pattern.slice(patternIndex, firstgs);
+    const body = pattern.slice(firstgs + 1, partial ? void 0 : lastgs);
+    const tail = partial ? [] : pattern.slice(lastgs + 1);
+    const segments = [[[], 0]];
+    let current = segments[0];
     let nonGsParts = 0;
     const nonGsPartsSums = [0];
     for (const b of body) {
       if (b === GLOBSTAR) {
         nonGsPartsSums.push(nonGsParts);
-        currentBody = [[], 0];
-        bodySegments.push(currentBody);
+        current = [[], 0];
+        segments.push(current);
       } else {
-        currentBody[0].push(b);
+        current[0].push(b);
         nonGsParts++;
       }
     }
-    let i2 = bodySegments.length - 1;
-    const fileLength = file.length - fileTailMatch;
-    for (const b of bodySegments) {
-      b[1] = fileLength - (nonGsPartsSums[i2--] + b[0].length);
-    }
-    return !!this.#matchGlobStarBodySections(file, bodySegments, fileIndex, 0, partial, 0, !!fileTailMatch);
+    segments.forEach((b, i2) => {
+      b[1] = nonGsParts - nonGsPartsSums[i2];
+    });
+    const parts = { head, body, tail, segments };
+    byStart[key] = parts;
+    return parts;
   }
   // return false for "nope, not matching"
   // return null for "not matching, cannot keep trying"
-  #matchGlobStarBodySections(file, bodySegments, fileIndex, bodyIndex, partial, globStarDepth, sawTail) {
+  #matchGlobStarBodySections(file, bodySegments, fileLength, fileIndex, bodyIndex, partial, globStarDepth, sawTail, tried) {
     const bs = bodySegments[bodyIndex];
     if (!bs) {
-      for (let i2 = fileIndex; i2 < file.length; i2++) {
+      if (partial) {
+        return fileIndex >= fileLength || fileIndex === fileLength - 1 && file[fileIndex] === "";
+      }
+      for (let i2 = fileIndex; i2 < fileLength; i2++) {
         sawTail = true;
         const f3 = file[i2];
         if (f3 === "." || f3 === ".." || !this.options.dot && f3.startsWith(".")) {
@@ -86793,15 +87477,22 @@ var Minimatch = class {
       }
       return sawTail;
     }
-    const [body, after] = bs;
+    const [body, need] = bs;
+    const after = partial ? fileLength : fileLength - need;
     while (fileIndex <= after) {
-      const m2 = this.#matchOne(file.slice(0, fileIndex + body.length), body, partial, fileIndex, 0);
+      const key = bodyIndex * (file.length + 1) + fileIndex;
+      if (tried.has(key))
+        return false;
+      tried.add(key);
+      const m2 = this.#matchOne(file, body, partial, fileIndex, 0, fileIndex + body.length);
       if (m2 && globStarDepth < this.maxGlobstarRecursion) {
-        const sub = this.#matchGlobStarBodySections(file, bodySegments, fileIndex + body.length, bodyIndex + 1, partial, globStarDepth + 1, sawTail);
+        const sub = this.#matchGlobStarBodySections(file, bodySegments, fileLength, fileIndex + body.length, bodyIndex + 1, partial, globStarDepth + 1, sawTail, tried);
         if (sub !== false) {
           return sub;
         }
       }
+      if (fileIndex === after)
+        break;
       const f3 = file[fileIndex];
       if (f3 === "." || f3 === ".." || !this.options.dot && f3.startsWith(".")) {
         return false;
@@ -86810,28 +87501,18 @@ var Minimatch = class {
     }
     return partial || null;
   }
-  #matchOne(file, pattern, partial, fileIndex, patternIndex) {
+  #matchOne(file, pattern, partial, fileIndex, patternIndex, fileEnd = file.length) {
     let fi;
     let pi;
     let pl;
     let fl;
-    for (fi = fileIndex, pi = patternIndex, fl = file.length, pl = pattern.length; fi < fl && pi < pl; fi++, pi++) {
-      this.debug("matchOne loop");
+    for (fi = fileIndex, pi = patternIndex, fl = Math.min(fileEnd, file.length), pl = pattern.length; fi < fl && pi < pl; fi++, pi++) {
       let p = pattern[pi];
       let f3 = file[fi];
-      this.debug(pattern, p, f3);
       if (p === false || p === GLOBSTAR) {
         return false;
       }
-      let hit;
-      if (typeof p === "string") {
-        hit = f3 === p;
-        this.debug("string match", p, f3, hit);
-      } else {
-        hit = p.test(f3);
-        this.debug("pattern match", p, f3, hit);
-      }
-      if (!hit)
+      if (!portionMatch(p, f3))
         return false;
     }
     if (fi === fl && pi === pl) {
@@ -86847,6 +87528,47 @@ var Minimatch = class {
   braceExpand() {
     return braceExpand(this.pattern, this.options);
   }
+  // Expand braces, except numeric ranges such as {0..999} with at
+  // least RANGE_MIN values. Each of those stays in its pattern as
+  // `<mark>0..999<mark>`, for the Matcher to test. If a range might
+  // be inside a [...] class, expand all of them instead.
+  #expandBraces() {
+    const { pattern } = this;
+    if (this.options.nobrace)
+      return this.braceExpand();
+    let code = 57344;
+    while (pattern.includes(String.fromCharCode(code))) {
+      if (++code > 63743)
+        return this.braceExpand();
+    }
+    const mark = String.fromCharCode(code);
+    let found = false;
+    const marked = pattern.replace(rangeRe, (m2, lo, hi) => {
+      const a = Number(lo);
+      const b = Number(hi);
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || Math.abs(a - b) + 1 < RANGE_MIN) {
+        return m2;
+      }
+      found = true;
+      return `${mark}${lo}..${hi}${mark}`;
+    });
+    if (!found)
+      return this.braceExpand();
+    const set = braceExpand(marked, this.options);
+    for (const p of set) {
+      for (const portion of p.split("/")) {
+        const c = portion.indexOf("[");
+        if (c !== -1 && c < portion.lastIndexOf(mark)) {
+          return this.braceExpand();
+        }
+        if (!this.options.noext && inRepeatOrNegExt(portion, mark)) {
+          return this.braceExpand();
+        }
+      }
+    }
+    this.#rangeMark = mark;
+    return set;
+  }
   parse(pattern) {
     assertValidPattern(pattern);
     const options = this.options;
@@ -86854,98 +87576,39 @@ var Minimatch = class {
       return GLOBSTAR;
     if (pattern === "")
       return "";
-    let m2;
-    let fastTest = null;
-    if (m2 = pattern.match(starRE)) {
-      fastTest = options.dot ? starTestDot : starTest;
-    } else if (m2 = pattern.match(starDotExtRE)) {
-      fastTest = (options.nocase ? options.dot ? starDotExtTestNocaseDot : starDotExtTestNocase : options.dot ? starDotExtTestDot : starDotExtTest)(m2[1]);
-    } else if (m2 = pattern.match(qmarksRE)) {
-      fastTest = (options.nocase ? options.dot ? qmarksTestNocaseDot : qmarksTestNocase : options.dot ? qmarksTestDot : qmarksTest)(m2);
-    } else if (m2 = pattern.match(starDotStarRE)) {
-      fastTest = options.dot ? starDotStarTestDot : starDotStarTest;
-    } else if (m2 = pattern.match(dotStarRE)) {
-      fastTest = dotStarTest;
+    const { nocase, nocaseMagicOnly, noext = false, dot, normalize: normalize3 } = options;
+    const rangeMark = this.#rangeMark;
+    const lit2 = rangeMark && pattern.includes(rangeMark) ? void 0 : literal(pattern, noext);
+    if (lit2 !== void 0 && !(nocase && !nocaseMagicOnly && pattern.toUpperCase() !== pattern.toLowerCase())) {
+      return this.#norm(lit2);
     }
-    const re = AST.fromGlob(pattern, this.options).toMMPattern();
-    if (fastTest && typeof re === "object") {
-      Reflect.defineProperty(re, "test", { value: fastTest });
-    }
-    return re;
-  }
-  makeRe() {
-    if (this.regexp || this.regexp === false)
-      return this.regexp;
-    const set = this.set;
-    if (!set.length) {
-      this.regexp = false;
-      return this.regexp;
-    }
-    const options = this.options;
-    const twoStar = options.noglobstar ? star2 : options.dot ? twoStarDot : twoStarNoDot;
-    const flags = new Set(options.nocase ? ["i"] : []);
-    let re = set.map((pattern) => {
-      const pp = pattern.map((p) => {
-        if (p instanceof RegExp) {
-          for (const f3 of p.flags.split(""))
-            flags.add(f3);
-        }
-        return typeof p === "string" ? regExpEscape2(p) : p === GLOBSTAR ? GLOBSTAR : p._src;
+    if (this.#pending)
+      return PENDING;
+    let m2 = this.#matchers.get(pattern);
+    if (!m2) {
+      if (!noext)
+        assertValidExtglobs(pattern);
+      m2 = new Matcher(pattern, {
+        nocase,
+        noext,
+        dot,
+        normalize: normalize3,
+        ...rangeMark && { rangeMark }
       });
-      pp.forEach((p, i2) => {
-        const next = pp[i2 + 1];
-        const prev = pp[i2 - 1];
-        if (p !== GLOBSTAR || prev === GLOBSTAR) {
-          return;
-        }
-        if (prev === void 0) {
-          if (next !== void 0 && next !== GLOBSTAR) {
-            pp[i2 + 1] = "(?:\\/|" + twoStar + "\\/)?" + next;
-          } else {
-            pp[i2] = twoStar;
-          }
-        } else if (next === void 0) {
-          pp[i2 - 1] = prev + "(?:\\/|\\/" + twoStar + ")?";
-        } else if (next !== GLOBSTAR) {
-          pp[i2 - 1] = prev + "(?:\\/|\\/" + twoStar + "\\/)" + next;
-          pp[i2 + 1] = GLOBSTAR;
-        }
-      });
-      const filtered = pp.filter((p) => p !== GLOBSTAR);
-      if (this.partial && filtered.length >= 1) {
-        const prefixes = [];
-        for (let i2 = 1; i2 <= filtered.length; i2++) {
-          prefixes.push(filtered.slice(0, i2).join("/"));
-        }
-        return "(?:" + prefixes.join("|") + ")";
-      }
-      return filtered.join("/");
-    }).join("|");
-    const [open, close] = set.length > 1 ? ["(?:", ")"] : ["", ""];
-    re = "^" + open + re + close + "$";
-    if (this.partial) {
-      re = "^(?:\\/|" + open + re.slice(1, -1) + close + ")$";
+      this.#matchers.set(pattern, m2);
     }
-    if (this.negate)
-      re = "^(?!" + re + ").+$";
-    try {
-      this.regexp = new RegExp(re, [...flags].join(""));
-    } catch (ex) {
-      this.regexp = false;
-    }
-    return this.regexp;
+    return m2;
   }
-  slashSplit(p) {
+  #slashSplit(p) {
     if (this.preserveMultipleSlashes) {
       return p.split("/");
-    } else if (this.isWindows && /^\/\/[^\/]+/.test(p)) {
+    } else if (this.isWindows && /^\/\/[^/]+/.test(p)) {
       return ["", ...p.split(/\/+/)];
     } else {
       return p.split(/\/+/);
     }
   }
   match(f3, partial = this.partial) {
-    this.debug("match", f3, this.pattern);
     if (this.comment) {
       return false;
     }
@@ -86956,26 +87619,31 @@ var Minimatch = class {
       return true;
     }
     const options = this.options;
-    if (this.isWindows) {
-      f3 = f3.split("\\").join("/");
+    let split2 = this.#cachedSplit(f3);
+    if (!split2) {
+      if (!partial && !this.#form && (this.#endCheck || this.#literalCheck) && lastChecked !== f3) {
+        lastChecked = f3;
+        const can = this.#canMatch(f3);
+        if (can === "no")
+          return options.flipNegate ? false : this.negate;
+        if (can === "yes")
+          return options.flipNegate ? true : !this.negate;
+      }
+      split2 = this.#split(f3);
     }
-    const ff = this.slashSplit(f3);
-    this.debug(this.pattern, "split", ff);
+    const ff = split2.parts;
+    const resolved = this.#level2 ? split2.resolved ??= this.#levelTwoFileOptimize(ff) : ff;
     const set = this.set;
-    this.debug(this.pattern, "set", set);
     let filename = ff[ff.length - 1];
     if (!filename) {
       for (let i2 = ff.length - 2; !filename && i2 >= 0; i2--) {
         filename = ff[i2];
       }
     }
-    for (let i2 = 0; i2 < set.length; i2++) {
-      const pattern = set[i2];
-      let file = ff;
-      if (options.matchBase && pattern.length === 1) {
-        file = [filename];
-      }
-      const hit = this.matchOne(file, pattern, partial);
+    for (let r2 = 0; r2 < set.length; r2++) {
+      const pattern = set[r2];
+      const shape = partial ? void 0 : this.#shapes[r2];
+      const hit = shape === "base" ? portionMatch(pattern[0], filename) : shape ? this.#matchShape(resolved, pattern, shape) : options.matchBase && pattern.length === 1 ? this.#matchRow([filename], [filename], pattern, partial) : this.#matchRow(ff, resolved, pattern, partial);
       if (hit) {
         if (options.flipNegate) {
           return true;
@@ -86992,14 +87660,13 @@ var Minimatch = class {
     return minimatch.defaults(def).Minimatch;
   }
 };
-minimatch.AST = AST;
 minimatch.Minimatch = Minimatch;
 minimatch.escape = escape3;
 minimatch.unescape = unescape2;
 
 // node_modules/webdav/dist/node/response.js
-function createErrorFromResponse(response, prefix = "") {
-  const err = new Error(`${prefix}Invalid response: ${response.status} ${response.statusText}`);
+function createErrorFromResponse(response, prefix2 = "") {
+  const err = new Error(`${prefix2}Invalid response: ${response.status} ${response.statusText}`);
   err.status = response.status;
   err.response = response;
   return err;
@@ -88106,10 +88773,10 @@ var XmlNode = class {
       this.child[this.child.length - 1][METADATA_SYMBOL] = { startIndex };
     }
   }
-  addEndIndex(endIndex) {
+  addEndIndex(endIndex2) {
     const lastChild = this.child[this.child.length - 1];
     if (lastChild !== void 0 && lastChild[METADATA_SYMBOL] !== void 0 && lastChild[METADATA_SYMBOL].endIndex === void 0) {
-      lastChild[METADATA_SYMBOL].endIndex = endIndex;
+      lastChild[METADATA_SYMBOL].endIndex = endIndex2;
     }
   }
   /** symbol used for metadata */
@@ -88153,16 +88820,16 @@ var createValidator = (production, { xmlVersion = "1.0", asciiOnly = false, maxC
     );
   }
   const regex = getRegexes(xmlVersion, asciiOnly)[production];
-  let cache = /* @__PURE__ */ new Map();
+  let cache2 = /* @__PURE__ */ new Map();
   const validator = (str) => {
-    const cached = cache.get(str);
+    const cached = cache2.get(str);
     if (cached !== void 0) return cached;
     const result = regex.test(str);
-    if (cache.size < maxCacheSize) cache.set(str, result);
+    if (cache2.size < maxCacheSize) cache2.set(str, result);
     return result;
   };
   validator.reset = () => {
-    cache = /* @__PURE__ */ new Map();
+    cache2 = /* @__PURE__ */ new Map();
   };
   return validator;
 };
@@ -89313,7 +89980,7 @@ var MatcherView = class {
     return exprSet.matchesAny(this._matcher);
   }
 };
-var Matcher = class {
+var Matcher2 = class {
   /**
    * Create a new Matcher.
    * @param {Object} [options={}]
@@ -90510,7 +91177,7 @@ var OrderedObjParser = class {
         //postCheck: resolved => resolved
       });
     }
-    this.matcher = new Matcher();
+    this.matcher = new Matcher2();
     this.readonlyMatcher = this.matcher.readOnly();
     this.isCurrentNodeStopNode = false;
     this.stopNodeExpressionsSet = new ExpressionSet();
@@ -90558,12 +91225,12 @@ function parseTextData(val, tagName, jPath, dontTrim, hasAttributes, isLeafNode,
 function resolveNameSpace(tagname) {
   if (this.options.removeNSPrefix) {
     const tags = tagname.split(":");
-    const prefix = tagname.charAt(0) === "/" ? "/" : "";
+    const prefix2 = tagname.charAt(0) === "/" ? "/" : "";
     if (tags[0] === "xmlns") {
       return "";
     }
     if (tags.length === 2) {
-      tagname = prefix + tags[1];
+      tagname = prefix2 + tags[1];
     }
   }
   return tagname;
@@ -90710,13 +91377,13 @@ var parseXml = function(xmlData) {
         }
         i2 = tagData.closeIndex + 1;
       } else if (c1 === 33 && xmlData.charCodeAt(i2 + 2) === 45 && xmlData.charCodeAt(i2 + 3) === 45) {
-        const endIndex = findClosingIndex(xmlData, "-->", i2 + 4, "Comment is not closed.");
+        const endIndex2 = findClosingIndex(xmlData, "-->", i2 + 4, "Comment is not closed.");
         if (options.commentPropName) {
-          const comment = xmlData.substring(i2 + 4, endIndex - 2);
+          const comment = xmlData.substring(i2 + 4, endIndex2 - 2);
           textData = this.saveTextToParentTag(textData, currentNode, this.readonlyMatcher);
           currentNode.add(options.commentPropName, [{ [options.textNodeName]: comment }]);
         }
-        i2 = endIndex;
+        i2 = endIndex2;
       } else if (c1 === 33 && xmlData.charCodeAt(i2 + 2) === 68) {
         if (this.doctypefound) throw new Error("Multiple DOCTYPE declarations found.");
         this.doctypefound = true;
@@ -91084,13 +91751,13 @@ function sanitizeName(name2, options) {
 
 // node_modules/fast-xml-parser/src/xmlparser/node2json.js
 var METADATA_SYMBOL2 = XmlNode.getMetaDataSymbol();
-function stripAttributePrefix(attrs, prefix) {
+function stripAttributePrefix(attrs, prefix2) {
   if (!attrs || typeof attrs !== "object") return {};
-  if (!prefix) return attrs;
+  if (!prefix2) return attrs;
   const rawAttrs = {};
   for (const key in attrs) {
-    if (key.startsWith(prefix)) {
-      const rawName = key.substring(prefix.length);
+    if (key.startsWith(prefix2)) {
+      const rawName = key.substring(prefix2.length);
       rawAttrs[rawName] = attrs[key];
     } else {
       rawAttrs[key] = attrs[key];
@@ -91316,7 +91983,7 @@ function toXml(jArray, options) {
   }
   const xmlVersion = detectXmlVersionFromArray(jArray, options);
   const qNameValidator = createValidator("qName", { xmlVersion });
-  const matcher = new Matcher();
+  const matcher = new Matcher2();
   return arrToStr(jArray, options, indentation, matcher, stopNodeExpressions, qNameValidator);
 }
 function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qNameValidator) {
@@ -91652,7 +92319,7 @@ Builder.prototype.build = function(jObj) {
         [this.options.arrayNodeName]: jObj
       };
     }
-    const matcher = new Matcher();
+    const matcher = new Matcher2();
     const xmlVersion = detectXmlVersionFromObj(jObj, this.options);
     const qNameValidator = createValidator("qName", { xmlVersion });
     return this.j2x(jObj, 0, matcher, qNameValidator).val;
@@ -92173,11 +92840,11 @@ function applyClarkNotation(root, attrPrefix) {
   }
   function emitClarkForChild(rawKey, rawValue, scope, out) {
     const colonIdx = rawKey.indexOf(":");
-    const prefix = colonIdx === -1 ? "" : rawKey.slice(0, colonIdx);
+    const prefix2 = colonIdx === -1 ? "" : rawKey.slice(0, colonIdx);
     const local = colonIdx === -1 ? rawKey : rawKey.slice(colonIdx + 1);
     const resolveNs = (value) => {
       const ownScope = isPlainObject2(value) ? extendScope(value, scope) : scope;
-      return ownScope.get(prefix) ?? "";
+      return ownScope.get(prefix2) ?? "";
     };
     const assign2 = (ns, value) => {
       const key = ns ? `{${ns}}${local}` : local;
@@ -93175,7 +93842,7 @@ var UNSIGNABLE_HEADERS = /* @__PURE__ */ new Set([
   "connection"
 ]);
 var AwsClient = class {
-  constructor({ accessKeyId, secretAccessKey, sessionToken, service, region, cache, retries, initRetryMs }) {
+  constructor({ accessKeyId, secretAccessKey, sessionToken, service, region, cache: cache2, retries, initRetryMs }) {
     if (accessKeyId == null) throw new TypeError("accessKeyId is a required option");
     if (secretAccessKey == null) throw new TypeError("secretAccessKey is a required option");
     this.accessKeyId = accessKeyId;
@@ -93183,7 +93850,7 @@ var AwsClient = class {
     this.sessionToken = sessionToken;
     this.service = service;
     this.region = region;
-    this.cache = cache || /* @__PURE__ */ new Map();
+    this.cache = cache2 || /* @__PURE__ */ new Map();
     this.retries = retries != null ? retries : 10;
     this.initRetryMs = initRetryMs || 50;
   }
@@ -93224,7 +93891,7 @@ var AwsClient = class {
   }
 };
 var AwsV4Signer = class {
-  constructor({ method, url, headers, body, accessKeyId, secretAccessKey, sessionToken, service, region, cache, datetime: datetime2, signQuery, appendSessionToken, allHeaders, singleEncode }) {
+  constructor({ method, url, headers, body, accessKeyId, secretAccessKey, sessionToken, service, region, cache: cache2, datetime: datetime2, signQuery, appendSessionToken, allHeaders, singleEncode }) {
     if (url == null) throw new TypeError("url is a required option");
     if (accessKeyId == null) throw new TypeError("accessKeyId is a required option");
     if (secretAccessKey == null) throw new TypeError("secretAccessKey is a required option");
@@ -93241,7 +93908,7 @@ var AwsV4Signer = class {
     }
     this.service = service || guessedService || "";
     this.region = region || guessedRegion || "us-east-1";
-    this.cache = cache || /* @__PURE__ */ new Map();
+    this.cache = cache2 || /* @__PURE__ */ new Map();
     this.datetime = datetime2 || (/* @__PURE__ */ new Date()).toISOString().replace(/[:-]|\.\d{3}/g, "");
     this.signQuery = signQuery;
     this.appendSessionToken = appendSessionToken || this.service === "iotdevicegateway";
@@ -93287,7 +93954,7 @@ var AwsV4Signer = class {
         seenKeys.add(k);
       }
       return true;
-    }).map((pair) => pair.map((p) => encodeRfc3986(encodeURIComponent(p)))).sort(([k1, v1], [k2, v2]) => k1 < k2 ? -1 : k1 > k2 ? 1 : v1 < v2 ? -1 : v1 > v2 ? 1 : 0).map((pair) => pair.join("=")).join("&");
+    }).map((pair2) => pair2.map((p) => encodeRfc3986(encodeURIComponent(p)))).sort(([k1, v1], [k2, v2]) => k1 < k2 ? -1 : k1 > k2 ? 1 : v1 < v2 ? -1 : v1 > v2 ? 1 : 0).map((pair2) => pair2.join("=")).join("&");
   }
   async sign() {
     if (this.signQuery) {
@@ -96623,8 +97290,8 @@ var BetterSQLiteTransaction = class _BetterSQLiteTransaction extends SQLiteTrans
   }
 };
 var PreparedQuery = class extends SQLitePreparedQuery {
-  constructor(stmt, query, logger3, cache, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
-    super("sync", executeMethod, query, cache, queryMetadata, cacheConfig);
+  constructor(stmt, query, logger3, cache2, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
+    super("sync", executeMethod, query, cache2, queryMetadata, cacheConfig);
     this.stmt = stmt;
     this.logger = logger3;
     this.fields = fields;
@@ -96737,8 +97404,8 @@ import { createPool } from "mysql2";
 // node_modules/drizzle-orm/mysql2/session.js
 import { once } from "node:events";
 var MySql2PreparedQuery = class extends MySqlPreparedQuery {
-  constructor(client, queryString, params, logger3, cache, queryMetadata, cacheConfig, fields, customResultMapper, generatedIds, returningIds) {
-    super(cache, queryMetadata, cacheConfig);
+  constructor(client, queryString, params, logger3, cache2, queryMetadata, cacheConfig, fields, customResultMapper, generatedIds, returningIds) {
+    super(cache2, queryMetadata, cacheConfig);
     this.client = client;
     this.params = params;
     this.logger = logger3;
@@ -97060,10 +97727,10 @@ import pg2 from "pg";
 
 // node_modules/drizzle-orm/node-postgres/session.js
 import pg from "pg";
-var { Pool, types: types4 } = pg;
+var { Pool, types: types3 } = pg;
 var NodePgPreparedQuery = class extends PgPreparedQuery {
-  constructor(client, queryString, params, logger3, cache, queryMetadata, cacheConfig, fields, name2, _isResponseInArrayMode, customResultMapper) {
-    super({ sql: queryString, params }, cache, queryMetadata, cacheConfig);
+  constructor(client, queryString, params, logger3, cache2, queryMetadata, cacheConfig, fields, name2, _isResponseInArrayMode, customResultMapper) {
+    super({ sql: queryString, params }, cache2, queryMetadata, cacheConfig);
     this.client = client;
     this.queryString = queryString;
     this.params = params;
@@ -97077,16 +97744,16 @@ var NodePgPreparedQuery = class extends PgPreparedQuery {
       types: {
         // @ts-ignore
         getTypeParser: (typeId, format) => {
-          if (typeId === types4.builtins.TIMESTAMPTZ) {
+          if (typeId === types3.builtins.TIMESTAMPTZ) {
             return (val) => val;
           }
-          if (typeId === types4.builtins.TIMESTAMP) {
+          if (typeId === types3.builtins.TIMESTAMP) {
             return (val) => val;
           }
-          if (typeId === types4.builtins.DATE) {
+          if (typeId === types3.builtins.DATE) {
             return (val) => val;
           }
-          if (typeId === types4.builtins.INTERVAL) {
+          if (typeId === types3.builtins.INTERVAL) {
             return (val) => val;
           }
           if (typeId === 1231) {
@@ -97104,7 +97771,7 @@ var NodePgPreparedQuery = class extends PgPreparedQuery {
           if (typeId === 1182) {
             return (val) => val;
           }
-          return types4.getTypeParser(typeId, format);
+          return types3.getTypeParser(typeId, format);
         }
       }
     };
@@ -97115,16 +97782,16 @@ var NodePgPreparedQuery = class extends PgPreparedQuery {
       types: {
         // @ts-ignore
         getTypeParser: (typeId, format) => {
-          if (typeId === types4.builtins.TIMESTAMPTZ) {
+          if (typeId === types3.builtins.TIMESTAMPTZ) {
             return (val) => val;
           }
-          if (typeId === types4.builtins.TIMESTAMP) {
+          if (typeId === types3.builtins.TIMESTAMP) {
             return (val) => val;
           }
-          if (typeId === types4.builtins.DATE) {
+          if (typeId === types3.builtins.DATE) {
             return (val) => val;
           }
-          if (typeId === types4.builtins.INTERVAL) {
+          if (typeId === types3.builtins.INTERVAL) {
             return (val) => val;
           }
           if (typeId === 1231) {
@@ -97142,7 +97809,7 @@ var NodePgPreparedQuery = class extends PgPreparedQuery {
           if (typeId === 1182) {
             return (val) => val;
           }
-          return types4.getTypeParser(typeId, format);
+          return types3.getTypeParser(typeId, format);
         }
       }
     };
@@ -97425,8 +98092,8 @@ var SQLiteProxyTransaction = class _SQLiteProxyTransaction extends SQLiteTransac
   }
 };
 var RemotePreparedQuery = class extends SQLitePreparedQuery {
-  constructor(client, query, logger3, cache, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
-    super("async", executeMethod, query, cache, queryMetadata, cacheConfig);
+  constructor(client, query, logger3, cache2, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
+    super("async", executeMethod, query, cache2, queryMetadata, cacheConfig);
     this.client = client;
     this.logger = logger3;
     this.fields = fields;
@@ -97527,7 +98194,7 @@ var SqliteRemoteDatabase = class extends BaseSQLiteDatabase {
 function drizzle4(callback, batchCallback, config) {
   const dialect = new SQLiteAsyncDialect({ casing: config?.casing });
   let logger3;
-  let cache;
+  let cache2;
   let _batchCallback;
   let _config = {};
   if (batchCallback) {
@@ -97542,7 +98209,7 @@ function drizzle4(callback, batchCallback, config) {
       logger3 = new DefaultLogger();
     } else if (_config.logger !== false) {
       logger3 = _config.logger;
-      cache = _config.cache;
+      cache2 = _config.cache;
     }
   }
   let schema;
@@ -97557,11 +98224,11 @@ function drizzle4(callback, batchCallback, config) {
       tableNamesMap: tablesConfig.tableNamesMap
     };
   }
-  const session = new SQLiteRemoteSession(callback, dialect, schema, _batchCallback, { logger: logger3, cache });
+  const session = new SQLiteRemoteSession(callback, dialect, schema, _batchCallback, { logger: logger3, cache: cache2 });
   const db = new SqliteRemoteDatabase("async", dialect, session, schema);
-  db.$cache = cache;
+  db.$cache = cache2;
   if (db.$cache) {
-    db.$cache["invalidate"] = cache?.onMutate;
+    db.$cache["invalidate"] = cache2?.onMutate;
   }
   return db;
 }
@@ -102483,8 +103150,8 @@ var LibSQLTransaction = class _LibSQLTransaction extends SQLiteTransaction {
   }
 };
 var LibSQLPreparedQuery = class extends SQLitePreparedQuery {
-  constructor(client, query, logger3, cache, queryMetadata, cacheConfig, fields, tx, executeMethod, _isResponseInArrayMode, customResultMapper) {
-    super("async", executeMethod, query, cache, queryMetadata, cacheConfig);
+  constructor(client, query, logger3, cache2, queryMetadata, cacheConfig, fields, tx, executeMethod, _isResponseInArrayMode, customResultMapper) {
+    super("async", executeMethod, query, cache2, queryMetadata, cacheConfig);
     this.client = client;
     this.logger = logger3;
     this.fields = fields;
