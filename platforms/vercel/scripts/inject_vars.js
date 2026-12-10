@@ -22,6 +22,7 @@ function getCommitHash() {
 const PLATFORM_REGISTRY = [
     { name: 'Koyeb', suffix: 'koyeb', match: (env) => env.KOYEB_APP_NAME || env.KOYEB_SERVICE_NAME },
     { name: 'Northflank', suffix: 'northflank', match: (env) => env.NF_HOSTS || env.NF_GIT_SHA },
+    { name: 'Render', suffix: 'render', match: (env) => env.RENDER || env.RENDER_SERVICE_ID },
     { name: 'Netlify', suffix: 'netlify', match: (env) => env.NETLIFY || env.NETLIFY_SITE_ID },
     { name: 'Vercel', suffix: 'vercel', match: (env) => env.VERCEL || env.VERCEL_PROJECT_ID },
     { name: 'EdgeOne Pages', suffix: 'edgeone', match: (env) => env.EDGEONE_PAGES_PROJECT_NAME },
@@ -59,6 +60,40 @@ if (!injectCommitOnly) {
     console.log(`   - Platform: ${platform.name}`);
     console.log(`   - Icon Suffix: ${platform.suffix}`);
     console.log(`   - Robots: ${robotsAllowed ? 'Allow: /' : 'Disallow: /'}`);
+}
+
+/**
+ * 剔除当前目录中非本平台的 PWA 图标，实现各平台环境纯净化
+ * 附带 try-catch 容错，防止在生产环境设置了只读文件系统（read-only rootfs）时发生崩溃
+ */
+function pruneUnusedIcons(distDir, targetSuffix) {
+    if (!fs.existsSync(distDir) || !targetSuffix) return;
+
+    try {
+        const files = fs.readdirSync(distDir);
+        let pruned = 0;
+
+        files.forEach(file => {
+            const isPwaIcon = file.startsWith('pwa-android-') || file.startsWith('pwa-ios-');
+            if (!isPwaIcon) return;
+
+            // 只要不是本平台的图标，一律清理
+            if (!file.includes(`-${targetSuffix}-`)) {
+                try {
+                    fs.unlinkSync(path.join(distDir, file));
+                    pruned++;
+                } catch (e) {
+                    // 只读文件系统等边界情况下静默跳过
+                }
+            }
+        });
+
+        if (pruned > 0) {
+            console.log(`   ✂️  Pruned ${pruned} unused PWA icons, preserved only '${targetSuffix}'`);
+        }
+    } catch (err) {
+        console.warn(`   ⚠️ Icon prune check skipped: ${err.message}`);
+    }
 }
 
 function replaceInDir(dir, replacements) {
@@ -139,6 +174,11 @@ if (!injectCommitOnly) {
             : 'User-agent: *\nDisallow: /\n';
         fs.writeFileSync(robotsPath, robotsContent, 'utf8');
         console.log(`   ✅ Updated: ${path.relative(process.cwd(), robotsPath)} (${robotsAllowed ? 'Allow: /' : 'Disallow: /'})`);
+
+        // 按当前部署平台剔除冗余 PWA 图标
+        if (platform && platform.suffix) {
+            pruneUnusedIcons(frontendDistPath, platform.suffix);
+        }
     }
 }
 
