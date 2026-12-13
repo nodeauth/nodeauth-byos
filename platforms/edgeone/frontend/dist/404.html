@@ -1,28 +1,57 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" sizes="512x512" href="/pwa-ios-__DIST_ICON_SUFFIX__-512x512.png">
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#131313" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-startup-image" href="/pwa-splash-dark.png" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-startup-image" href="/pwa-splash-light.png" media="(prefers-color-scheme: light)" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no, email=no, address=no" />
-  <title>NodeAuth - A Secure 2FA Management Tool.</title>
-  <meta name="description" content="NodeAuth is a secure, self-hosted 2FA management tool." />
-  <meta name="keywords" content="nodeauth, 2fa, 2fauth, 2fa manager, totp, hotp, passkey, self-hosted, security" />
+  <title>NodeAuth BYOS Web - A Secure, Self-Hosted 2FA Management Tool</title>
+  <meta name="description" content="NodeAuth BYOS Web is a secure, self-hosted 2FA management tool and authenticator." />
+  <meta name="keywords" content="nodeauth, nodeauth byos, 2fa, 2fauth, 2fa manager, totp, hotp, passkey, self-hosted, security" />
   <meta name="author" content="NodeAuth" />
   <meta name="robots" content="noindex, nofollow" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="NodeAuth - Secure 2FA Management Tool" />
-  <meta property="og:description" content="NodeAuth is a secure, self-hosted 2FA management tool and authenticator." />
+  <meta property="og:title" content="NodeAuth BYOS Web - A Secure, Self-Hosted 2FA Management Tool" />
+  <meta property="og:description" content="NodeAuth BYOS Web is a secure, self-hosted 2FA management tool and authenticator." />
   <meta property="og:site_name" content="NodeAuth" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "NodeAuth BYOS Web",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "All",
+    "browserRequirements": "Requires JavaScript. Requires HTML5.",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "NodeAuth",
+      "url": "https://nodeauth.io"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "NodeAuth",
+      "url": "https://nodeauth.io",
+      "logo": "https://nodeauth.io/logo.svg"
+    }
+  }
+  </script>
 
   <script>
     (function () {
       try {
         const savedTheme = localStorage.getItem('app_theme_mode')
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-        const isDark = savedTheme ? (savedTheme === 'dark') : systemDark
+        const isDark = savedTheme === 'dark' || (savedTheme !== 'light' && systemDark)
 
         if (isDark) {
           document.documentElement.classList.add('dark')
@@ -31,6 +60,12 @@
           document.documentElement.classList.remove('dark')
           document.documentElement.style.backgroundColor = '#f5f7fa'
         }
+
+        const themeColor = isDark ? '#131313' : '#ffffff'
+        const metaThemeColors = document.querySelectorAll('meta[name="theme-color"]')
+        metaThemeColors.forEach(function (meta) {
+          meta.setAttribute('content', themeColor)
+        })
       } catch (e) { }
     })()
   </script>
@@ -42,18 +77,16 @@
       color-scheme: light dark;
     }
 
-    /* 🛡️ 架构师优化：增加媒体查询兜底，消除 JS 执行前的“白色闪烁” */
     @media (prefers-color-scheme: dark) {
       :root {
         --bg-color: #121212;
-        --logo-shadow-color: rgba(0, 0, 0, 0.5);
+        --logo-shadow-color: rgba(63, 159, 255, 0.3);
       }
     }
 
-    /* 确保 html.dark 类能强制覆盖媒体查询（当用户手动切换主题时） */
     html.dark {
       --bg-color: #121212;
-      --logo-shadow-color: rgba(0, 0, 0, 0.5);
+      --logo-shadow-color: rgba(63, 159, 255, 0.3);
     }
 
     html.light {
@@ -83,7 +116,6 @@
       align-items: center;
       background-color: var(--bg-color);
       z-index: 9999;
-      animation: splash-pulse 2s ease-in-out infinite;
       padding-bottom: 8dvh;
       box-sizing: border-box;
     }
@@ -92,6 +124,7 @@
       width: 72px;
       height: 72px;
       filter: drop-shadow(0 0 12px var(--logo-shadow-color));
+      animation: splash-pulse 2s ease-in-out infinite;
     }
 
     @keyframes splash-pulse {
@@ -99,7 +132,7 @@
       0%,
       100% {
         transform: scale(1);
-        opacity: 0.6;
+        opacity: 0.8;
       }
 
       50% {
@@ -108,15 +141,15 @@
       }
     }
   </style>
-  <script type="module" crossorigin src="/assets/index-De7xZ4Pv.js"></script>
+  <script type="module" crossorigin src="/assets/index-DNwoheaK.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/compression-utils-BzBbrBKd.js">
-  <link rel="modulepreload" crossorigin href="/assets/pdf-utils-Bqg1tCv1.js">
+  <link rel="modulepreload" crossorigin href="/assets/pdf-utils-dRdNPLPO.js">
   <link rel="modulepreload" crossorigin href="/assets/vue-core-DW8rIolU.js">
-  <link rel="modulepreload" crossorigin href="/assets/element-plus-CCPnjKpy.js">
+  <link rel="modulepreload" crossorigin href="/assets/element-plus-BXkXtotA.js">
   <link rel="modulepreload" crossorigin href="/assets/simplewebauthn-3qpiAaRi.js">
   <link rel="modulepreload" crossorigin href="/assets/tanstack-query-CWdaVIeG.js">
   <link rel="stylesheet" crossorigin href="/assets/element-plus-CqJ-3YyC.css">
-  <link rel="stylesheet" crossorigin href="/assets/index-CeTN7Y2W.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-iUO0KAcf.css">
 <link rel="manifest" href="/manifest.webmanifest"></head>
 
 <body>
@@ -124,11 +157,13 @@
     <noscript>
       <div
         style="padding: 20px; text-align: center; font-family: sans-serif; background: #fff; color: #333; position: absolute; z-index: 99999; width: 100%; height: 100%;">
-        <h1>NodeAuth - A Secure 2FA Management Tool</h1>
-        <p>Your browser does not support JavaScript, or it is disabled. Please enable JavaScript to use NodeAuth.</p>
+        <h1>NodeAuth BYOS Web - A Secure 2FA Management Tool</h1>
+        <p>Your browser does not support JavaScript, or it is disabled. Please enable JavaScript to use NodeAuth BYOS Web.</p>
         <p>Learn more at our official documentation:</p>
-        <a href="https://wiki.nodeauth.io" style="color: #3f9fff; text-decoration: underline;">NodeAuth Wiki &
-          Documentation</a>
+        <p>
+          <a href="https://nodeauth.io" style="color: #3f9fff; text-decoration: underline; margin-right: 16px;">NodeAuth Official Website</a>
+          <a href="https://wiki.nodeauth.io" style="color: #3f9fff; text-decoration: underline;">NodeAuth Wiki & Documentation</a>
+        </p>
       </div>
     </noscript>
 
@@ -144,5 +179,4 @@
     </div>
   </div>
 </body>
-
 </html>

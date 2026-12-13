@@ -17,11 +17,6 @@ services:
       # - DB_TOKEN=
 
       # =========== 核心安全参数 ===========
-      # [必填] NodeAuth 授权码
-      # 通过 `https://license.nextmatrix.app/byos` 获取
-      # 建议使用 `https://tools.nodeauth.io` 对明文进行编码，支持 base64,hex 类型
-      - NODEAUTH_LICENSE=your_license_here
-
       # [必填] 用于签发会话 Token 的密钥，要求 32 位以上随机字符串
       # 建议使用 `https://tools.nodeauth.io` 生成，并对明文进行编码，支持 base64,hex 类型
       - JWT_SECRET=your_jwt_secret_here

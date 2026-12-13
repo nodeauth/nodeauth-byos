@@ -18,7 +18,6 @@ jobs:
 
       - name: Check Required Secrets
         env:
-          NODEAUTH_LICENSE: ${{ secrets.NODEAUTH_LICENSE }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
           OAUTH_ALLOWED_USERS: ${{ secrets.OAUTH_ALLOWED_USERS }}
@@ -27,7 +26,6 @@ jobs:
           CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
         run: |
           REQUIRED_VARS=(
-            "NODEAUTH_LICENSE"
             "JWT_SECRET"
             "ENCRYPTION_KEY"
             "OAUTH_ALLOWED_USERS"
@@ -93,6 +91,7 @@ jobs:
       - name: Generate Secret List
         id: secret_list
         env:
+          NODEAUTH_LICENSE: ${{ secrets.NODEAUTH_LICENSE }}
           OAUTH_GITHUB_CLIENT_ID: ${{ secrets.OAUTH_GITHUB_CLIENT_ID }}
           OAUTH_GITHUB_CLIENT_SECRET: ${{ secrets.OAUTH_GITHUB_CLIENT_SECRET }}
           OAUTH_GITHUB_REDIRECT_URI: ${{ secrets.OAUTH_GITHUB_REDIRECT_URI }}
@@ -141,13 +140,13 @@ jobs:
           OAUTH_WALLETCONNECT_PROJECT_ID: ${{ secrets.OAUTH_WALLETCONNECT_PROJECT_ID }}
           OAUTH_WALLETCONNECT_SELF_PROXY: ${{ secrets.OAUTH_WALLETCONNECT_SELF_PROXY }}
         run: |
-          SECRETS="NODEAUTH_LICENSE
-          JWT_SECRET
+          SECRETS="JWT_SECRET
           ENCRYPTION_KEY
           OAUTH_ALLOW_ALL
           OAUTH_ALLOWED_USERS"
           
           OPTIONAL_VARS=(
+            "NODEAUTH_LICENSE"
             "OAUTH_GITHUB_CLIENT_ID" "OAUTH_GITHUB_CLIENT_SECRET" "OAUTH_GITHUB_REDIRECT_URI"
             "OAUTH_TWITTER_CLIENT_ID" "OAUTH_TWITTER_CLIENT_SECRET" "OAUTH_TWITTER_REDIRECT_URI"
             "OAUTH_LARK_CLIENT_ID" "OAUTH_LARK_CLIENT_SECRET" "OAUTH_LARK_REDIRECT_URI"

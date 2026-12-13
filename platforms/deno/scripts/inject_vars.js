@@ -158,6 +158,10 @@ if (!injectPlatformOnly) {
 if (!injectCommitOnly) {
     replacements['__DIST_PLATFORM__'] = platform.name;
     replacements['__DIST_ICON_SUFFIX__'] = platform.suffix;
+    if (robotsAllowed) {
+        replacements['<meta name="robots" content="noindex, nofollow" />'] = '<meta name="robots" content="index, follow" />';
+        replacements['<meta name="robots" content="noindex, nofollow">'] = '<meta name="robots" content="index, follow">';
+    }
 }
 
 searchPaths.forEach(distPath => {

@@ -7,9 +7,6 @@
 
 支持 Cloudflare Serverless 与 Docker 私有化部署的高安全、轻量级二步验证 (2FA/TOTP) 管理工具。
 
-**专为数字资产 (Crypto) 玩家打造，追求极致的绝对安全。**
-
-
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat&logo=cloudflare)](https://workers.cloudflare.com/)
 [![Docker](https://img.shields.io/badge/Docker-Supported-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/nodeauth/nodeauth-worker)
 [![GitHub Actions](https://img.shields.io/badge/GitHub-Actions-181717?style=flat&logo=github)](https://github.com/nodeauth/nodeauth-worker/actions)
@@ -22,8 +19,10 @@
 
 ## 📖 项目部署
 
+支持 3 分钟免费部署至 Cloudflare Workers，或通过 Docker 快速部署到自有服务器 / NAS。
+
 - [部署文档](https://wiki.nodeauth.io/cn/)
-- [购买授权码](https://license.nextmatrix.app/byos)
+- [获取 NodeAuth Pro 授权码](https://license.nextmatrix.app/?product=nodeauth)（可选，部署后在节点内在线激活，用于解锁移动端 App 与浏览器扩展端到端加密同步）
 - [付费代部署 ($9.99)](https://t.me/NodeAuthBot)
 
 ---
@@ -39,6 +38,8 @@
 ---
 
 ## 📱 移动端 App
+
+> 扫码配对后开启端到端加密数据同步（需激活 **NodeAuth Pro**）。
 
 <table>
   <tr>
@@ -58,7 +59,7 @@
   </tr>
   <tr>
     <td><b>Android (Direct APK)</b></td>
-    <td><a href="https://github.com/nextmatrixllc/nodeauth/releases/latest/download/NodeAuth.apk"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/android.svg" width="18" height="18" align="absmiddle" alt="Android APK" /></a>&nbsp; <a href="https://github.com/nextmatrixllc/nodeauth/releases/latest/download/NodeAuth.apk" style="text-decoration: none;"><b>NodeAuth.apk</b></a></td>
+    <td><a href="https://release.nextmatrix.app/nodeauth/android/latest/NodeAuth.apk"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/android.svg" width="18" height="18" align="absmiddle" alt="Android APK" /></a>&nbsp; <a href="https://release.nextmatrix.app/nodeauth/android/latest/NodeAuth.apk" style="text-decoration: none;"><b>NodeAuth.apk</b></a></td>
     <td>适用于 Android 设备的官方独立安装包</td>
   </tr>
 </table>
@@ -66,6 +67,8 @@
 ---
 
 ## 🧩 浏览器扩展
+
+> 授权配对后开启端到端加密数据同步与自动填充（需激活 **NodeAuth Pro**）。
 
 <table>
   <tr>
@@ -87,6 +90,11 @@
     <td><b>Mozilla Firefox</b></td>
     <td><a href="https://addons.mozilla.org/zh-CN/firefox/addon/nodeauth"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/firefox.svg" width="18" height="18" align="absmiddle" alt="Firefox Add-ons" /></a>&nbsp; <a href="https://addons.mozilla.org/zh-CN/firefox/addon/nodeauth" style="text-decoration: none;"><b>Firefox Add-ons</b></a></td>
     <td>火狐 Firefox 官方附加组件</td>
+  </tr>
+  <tr>
+    <td><b>Apple Safari</b></td>
+    <td><a href="https://release.nextmatrix.app/nodeauth/safari/latest/NodeAuth-Safari.dmg"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/safari.svg" width="18" height="18" align="absmiddle" alt="Apple Safari" /></a>&nbsp; <a href="https://release.nextmatrix.app/nodeauth/safari/latest/NodeAuth-Safari.dmg" style="text-decoration: none;"><b>macOS (.dmg)</b></a></td>
+    <td>适用于 macOS 的官方 Safari 浏览器扩展（独立 DMG 安装包）</td>
   </tr>
 </table>
 

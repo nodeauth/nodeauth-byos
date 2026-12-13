@@ -183,8 +183,8 @@ async function getDerivedEncryptionKey(password) {
   }
   const encoder6 = new TextEncoder();
   const rawLicense = (typeof process !== "undefined" ? process.env.NODEAUTH_LICENSE : "") || "";
-  const license = rawLicense.trim();
-  const licenseFeature = await getDerivedLicenseKey(password, license);
+  const license2 = rawLicense.trim();
+  const licenseFeature = await getDerivedLicenseKey(password, license2);
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
     encoder6.encode(password),
@@ -369,12 +369,12 @@ async function decryptData(encryptedData, masterKey) {
   const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, encrypted);
   return JSON.parse(decoder2.decode(decrypted));
 }
-async function getDerivedLicenseKey(masterKey, license) {
+async function getDerivedLicenseKey(masterKey, license2) {
   const encoder6 = new TextEncoder();
   let licenseFeature = "no_license_feature";
   try {
-    if (license) {
-      const clean2 = license.replace(/[^a-zA-Z0-9+/=]/g, "");
+    if (license2) {
+      const clean2 = license2.replace(/[^a-zA-Z0-9+/=]/g, "");
       const decoded = atob(clean2);
       const licenseParts = decoded.split("|");
       if (licenseParts.length >= 3) {
@@ -480,9 +480,10 @@ var init_crypto = __esm({
 var request_exports = {};
 __export(request_exports, {
   getClientIp: () => getClientIp,
-  getRealRequestUrl: () => getRealRequestUrl
+  getRealRequestUrl: () => getRealRequestUrl,
+  getRequestHost: () => getRequestHost
 });
-var getRealRequestUrl, cleanAndNormalizeIp, isValidIpString, isPublicIpAddress, getClientIp;
+var getRealRequestUrl, normalizeSafeHost, getRequestHost, cleanAndNormalizeIp, isValidIpString, isPublicIpAddress, getClientIp;
 var init_request = __esm({
   "src/shared/utils/request.ts"() {
     "use strict";
@@ -505,6 +506,44 @@ var init_request = __esm({
         requestUrl.protocol = "https:";
       }
       return requestUrl.toString();
+    };
+    normalizeSafeHost = (raw2) => {
+      if (!raw2 || typeof raw2 !== "string") return null;
+      const first = raw2.split(",")[0].trim().toLowerCase();
+      if (!first) return null;
+      if (first.startsWith("[")) {
+        const match3 = first.match(/^\[([a-f0-9:]+)\](?::\d{1,5})?$/);
+        return match3 ? match3[1] : null;
+      }
+      const hostOnly = first.replace(/:\d{1,5}$/, "");
+      if (!hostOnly || hostOnly.length > 253 || hostOnly.includes("..")) return null;
+      if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/.test(hostOnly)) {
+        return null;
+      }
+      return hostOnly;
+    };
+    getRequestHost = (c) => {
+      const getHeader = (name2) => c.req?.header ? c.req.header(name2) : void 0;
+      const trustProxy = String(c.env?.TRUST_PROXY || "").toLowerCase() === "true";
+      if (trustProxy || getHeader("eo-connecting-ip")) {
+        const eoHost = normalizeSafeHost(getHeader("eo-pages-host"));
+        if (eoHost) return eoHost;
+      }
+      const hasTrustedEdgeHeader = Boolean(
+        getHeader("cf-connecting-ip") || getHeader("fastly-client-ip") || getHeader("eo-connecting-ip") || getHeader("ali-cdn-real-ip") || getHeader("x-aliyun-esa-client-ip")
+      );
+      if (trustProxy || hasTrustedEdgeHeader) {
+        const forwardedHost = normalizeSafeHost(getHeader("x-forwarded-host"));
+        if (forwardedHost) return forwardedHost;
+      }
+      try {
+        if (c.req?.url) {
+          const urlHost = normalizeSafeHost(new URL(c.req.url).hostname);
+          if (urlHost) return urlHost;
+        }
+      } catch {
+      }
+      return normalizeSafeHost(getHeader("host")) || "localhost";
     };
     cleanAndNormalizeIp = (rawIp) => {
       if (!rawIp || typeof rawIp !== "string") return null;
@@ -26833,6 +26872,912 @@ var init_call = __esm({
   }
 });
 
+// node_modules/@noble/curves/esm/abstract/edwards.js
+function validateOpts2(curve) {
+  const opts = validateBasic(curve);
+  validateObject(curve, {
+    hash: "function",
+    a: "bigint",
+    d: "bigint",
+    randomBytes: "function"
+  }, {
+    adjustScalarBytes: "function",
+    domain: "function",
+    uvRatio: "function",
+    mapToCurve: "function"
+  });
+  return Object.freeze({ ...opts });
+}
+function twistedEdwards(curveDef) {
+  const CURVE = validateOpts2(curveDef);
+  const { Fp: Fp2, n: CURVE_ORDER, prehash, hash: cHash, randomBytes: randomBytes2, nByteLength, h: cofactor } = CURVE;
+  const MASK = _2n5 << BigInt(nByteLength * 8) - _1n7;
+  const modP2 = Fp2.create;
+  const Fn = Field(CURVE.n, CURVE.nBitLength);
+  function isEdValidXY(x2, y) {
+    const x22 = Fp2.sqr(x2);
+    const y2 = Fp2.sqr(y);
+    const left = Fp2.add(Fp2.mul(CURVE.a, x22), y2);
+    const right = Fp2.add(Fp2.ONE, Fp2.mul(CURVE.d, Fp2.mul(x22, y2)));
+    return Fp2.eql(left, right);
+  }
+  if (!isEdValidXY(CURVE.Gx, CURVE.Gy))
+    throw new Error("bad curve params: generator point");
+  const uvRatio2 = CURVE.uvRatio || ((u, v) => {
+    try {
+      return { isValid: true, value: Fp2.sqrt(u * Fp2.inv(v)) };
+    } catch (e2) {
+      return { isValid: false, value: _0n7 };
+    }
+  });
+  const adjustScalarBytes2 = CURVE.adjustScalarBytes || ((bytes) => bytes);
+  const domain = CURVE.domain || ((data, ctx, phflag) => {
+    abool("phflag", phflag);
+    if (ctx.length || phflag)
+      throw new Error("Contexts/pre-hash are not supported");
+    return data;
+  });
+  function aCoordinate(title, n, banZero = false) {
+    const min = banZero ? _1n7 : _0n7;
+    aInRange("coordinate " + title, n, min, MASK);
+  }
+  function aextpoint(other) {
+    if (!(other instanceof Point2))
+      throw new Error("ExtendedPoint expected");
+  }
+  const toAffineMemo = memoized((p, iz) => {
+    const { ex: x2, ey: y, ez: z } = p;
+    const is0 = p.is0();
+    if (iz == null)
+      iz = is0 ? _8n2 : Fp2.inv(z);
+    const ax = modP2(x2 * iz);
+    const ay = modP2(y * iz);
+    const zz = modP2(z * iz);
+    if (is0)
+      return { x: _0n7, y: _1n7 };
+    if (zz !== _1n7)
+      throw new Error("invZ was invalid");
+    return { x: ax, y: ay };
+  });
+  const assertValidMemo = memoized((p) => {
+    const { a, d } = CURVE;
+    if (p.is0())
+      throw new Error("bad point: ZERO");
+    const { ex: X, ey: Y, ez: Z2, et: T } = p;
+    const X2 = modP2(X * X);
+    const Y2 = modP2(Y * Y);
+    const Z22 = modP2(Z2 * Z2);
+    const Z4 = modP2(Z22 * Z22);
+    const aX2 = modP2(X2 * a);
+    const left = modP2(Z22 * modP2(aX2 + Y2));
+    const right = modP2(Z4 + modP2(d * modP2(X2 * Y2)));
+    if (left !== right)
+      throw new Error("bad point: equation left != right (1)");
+    const XY = modP2(X * Y);
+    const ZT = modP2(Z2 * T);
+    if (XY !== ZT)
+      throw new Error("bad point: equation left != right (2)");
+    return true;
+  });
+  class Point2 {
+    constructor(ex, ey, ez, et) {
+      aCoordinate("x", ex);
+      aCoordinate("y", ey);
+      aCoordinate("z", ez, true);
+      aCoordinate("t", et);
+      this.ex = ex;
+      this.ey = ey;
+      this.ez = ez;
+      this.et = et;
+      Object.freeze(this);
+    }
+    get x() {
+      return this.toAffine().x;
+    }
+    get y() {
+      return this.toAffine().y;
+    }
+    static fromAffine(p) {
+      if (p instanceof Point2)
+        throw new Error("extended point not allowed");
+      const { x: x2, y } = p || {};
+      aCoordinate("x", x2);
+      aCoordinate("y", y);
+      return new Point2(x2, y, _1n7, modP2(x2 * y));
+    }
+    static normalizeZ(points) {
+      const toInv = FpInvertBatch(Fp2, points.map((p) => p.ez));
+      return points.map((p, i2) => p.toAffine(toInv[i2])).map(Point2.fromAffine);
+    }
+    // Multiscalar Multiplication
+    static msm(points, scalars) {
+      return pippenger(Point2, Fn, points, scalars);
+    }
+    // "Private method", don't use it directly
+    _setWindowSize(windowSize) {
+      wnaf.setWindowSize(this, windowSize);
+    }
+    // Not required for fromHex(), which always creates valid points.
+    // Could be useful for fromAffine().
+    assertValidity() {
+      assertValidMemo(this);
+    }
+    // Compare one point to another.
+    equals(other) {
+      aextpoint(other);
+      const { ex: X1, ey: Y1, ez: Z1 } = this;
+      const { ex: X2, ey: Y2, ez: Z2 } = other;
+      const X1Z2 = modP2(X1 * Z2);
+      const X2Z1 = modP2(X2 * Z1);
+      const Y1Z2 = modP2(Y1 * Z2);
+      const Y2Z1 = modP2(Y2 * Z1);
+      return X1Z2 === X2Z1 && Y1Z2 === Y2Z1;
+    }
+    is0() {
+      return this.equals(Point2.ZERO);
+    }
+    negate() {
+      return new Point2(modP2(-this.ex), this.ey, this.ez, modP2(-this.et));
+    }
+    // Fast algo for doubling Extended Point.
+    // https://hyperelliptic.org/EFD/g1p/auto-twisted-extended.html#doubling-dbl-2008-hwcd
+    // Cost: 4M + 4S + 1*a + 6add + 1*2.
+    double() {
+      const { a } = CURVE;
+      const { ex: X1, ey: Y1, ez: Z1 } = this;
+      const A2 = modP2(X1 * X1);
+      const B = modP2(Y1 * Y1);
+      const C = modP2(_2n5 * modP2(Z1 * Z1));
+      const D = modP2(a * A2);
+      const x1y1 = X1 + Y1;
+      const E = modP2(modP2(x1y1 * x1y1) - A2 - B);
+      const G2 = D + B;
+      const F2 = G2 - C;
+      const H = D - B;
+      const X3 = modP2(E * F2);
+      const Y3 = modP2(G2 * H);
+      const T3 = modP2(E * H);
+      const Z3 = modP2(F2 * G2);
+      return new Point2(X3, Y3, Z3, T3);
+    }
+    // Fast algo for adding 2 Extended Points.
+    // https://hyperelliptic.org/EFD/g1p/auto-twisted-extended.html#addition-add-2008-hwcd
+    // Cost: 9M + 1*a + 1*d + 7add.
+    add(other) {
+      aextpoint(other);
+      const { a, d } = CURVE;
+      const { ex: X1, ey: Y1, ez: Z1, et: T1 } = this;
+      const { ex: X2, ey: Y2, ez: Z2, et: T2 } = other;
+      const A2 = modP2(X1 * X2);
+      const B = modP2(Y1 * Y2);
+      const C = modP2(T1 * d * T2);
+      const D = modP2(Z1 * Z2);
+      const E = modP2((X1 + Y1) * (X2 + Y2) - A2 - B);
+      const F2 = D - C;
+      const G2 = D + C;
+      const H = modP2(B - a * A2);
+      const X3 = modP2(E * F2);
+      const Y3 = modP2(G2 * H);
+      const T3 = modP2(E * H);
+      const Z3 = modP2(F2 * G2);
+      return new Point2(X3, Y3, Z3, T3);
+    }
+    subtract(other) {
+      return this.add(other.negate());
+    }
+    wNAF(n) {
+      return wnaf.wNAFCached(this, n, Point2.normalizeZ);
+    }
+    // Constant-time multiplication.
+    multiply(scalar) {
+      const n = scalar;
+      aInRange("scalar", n, _1n7, CURVE_ORDER);
+      const { p, f: f3 } = this.wNAF(n);
+      return Point2.normalizeZ([p, f3])[0];
+    }
+    // Non-constant-time multiplication. Uses double-and-add algorithm.
+    // It's faster, but should only be used when you don't care about
+    // an exposed private key e.g. sig verification.
+    // Does NOT allow scalars higher than CURVE.n.
+    // Accepts optional accumulator to merge with multiply (important for sparse scalars)
+    multiplyUnsafe(scalar, acc = Point2.ZERO) {
+      const n = scalar;
+      aInRange("scalar", n, _0n7, CURVE_ORDER);
+      if (n === _0n7)
+        return I;
+      if (this.is0() || n === _1n7)
+        return this;
+      return wnaf.wNAFCachedUnsafe(this, n, Point2.normalizeZ, acc);
+    }
+    // Checks if point is of small order.
+    // If you add something to small order point, you will have "dirty"
+    // point with torsion component.
+    // Multiplies point by cofactor and checks if the result is 0.
+    isSmallOrder() {
+      return this.multiplyUnsafe(cofactor).is0();
+    }
+    // Multiplies point by curve order and checks if the result is 0.
+    // Returns `false` is the point is dirty.
+    isTorsionFree() {
+      return wnaf.unsafeLadder(this, CURVE_ORDER).is0();
+    }
+    // Converts Extended point to default (x, y) coordinates.
+    // Can accept precomputed Z^-1 - for example, from invertBatch.
+    toAffine(iz) {
+      return toAffineMemo(this, iz);
+    }
+    clearCofactor() {
+      const { h: cofactor2 } = CURVE;
+      if (cofactor2 === _1n7)
+        return this;
+      return this.multiplyUnsafe(cofactor2);
+    }
+    // Converts hash string or Uint8Array to Point.
+    // Uses algo from RFC8032 5.1.3.
+    static fromHex(hex, zip215 = false) {
+      const { d, a } = CURVE;
+      const len = Fp2.BYTES;
+      hex = ensureBytes("pointHex", hex, len);
+      abool("zip215", zip215);
+      const normed = hex.slice();
+      const lastByte = hex[len - 1];
+      normed[len - 1] = lastByte & ~128;
+      const y = bytesToNumberLE(normed);
+      const max = zip215 ? MASK : Fp2.ORDER;
+      aInRange("pointHex.y", y, _0n7, max);
+      const y2 = modP2(y * y);
+      const u = modP2(y2 - _1n7);
+      const v = modP2(d * y2 - a);
+      let { isValid: isValid2, value: x2 } = uvRatio2(u, v);
+      if (!isValid2)
+        throw new Error("Point.fromHex: invalid y coordinate");
+      const isXOdd = (x2 & _1n7) === _1n7;
+      const isLastByteOdd = (lastByte & 128) !== 0;
+      if (!zip215 && x2 === _0n7 && isLastByteOdd)
+        throw new Error("Point.fromHex: x=0 and x_0=1");
+      if (isLastByteOdd !== isXOdd)
+        x2 = modP2(-x2);
+      return Point2.fromAffine({ x: x2, y });
+    }
+    static fromPrivateKey(privKey) {
+      const { scalar } = getPrivateScalar(privKey);
+      return G.multiply(scalar);
+    }
+    toRawBytes() {
+      const { x: x2, y } = this.toAffine();
+      const bytes = numberToBytesLE(y, Fp2.BYTES);
+      bytes[bytes.length - 1] |= x2 & _1n7 ? 128 : 0;
+      return bytes;
+    }
+    toHex() {
+      return bytesToHex2(this.toRawBytes());
+    }
+  }
+  Point2.BASE = new Point2(CURVE.Gx, CURVE.Gy, _1n7, modP2(CURVE.Gx * CURVE.Gy));
+  Point2.ZERO = new Point2(_0n7, _1n7, _1n7, _0n7);
+  const { BASE: G, ZERO: I } = Point2;
+  const wnaf = wNAF(Point2, nByteLength * 8);
+  function modN2(a) {
+    return mod(a, CURVE_ORDER);
+  }
+  function modN_LE(hash4) {
+    return modN2(bytesToNumberLE(hash4));
+  }
+  function getPrivateScalar(key) {
+    const len = Fp2.BYTES;
+    key = ensureBytes("private key", key, len);
+    const hashed = ensureBytes("hashed private key", cHash(key), 2 * len);
+    const head = adjustScalarBytes2(hashed.slice(0, len));
+    const prefix2 = hashed.slice(len, 2 * len);
+    const scalar = modN_LE(head);
+    return { head, prefix: prefix2, scalar };
+  }
+  function getExtendedPublicKey(key) {
+    const { head, prefix: prefix2, scalar } = getPrivateScalar(key);
+    const point2 = G.multiply(scalar);
+    const pointBytes = point2.toRawBytes();
+    return { head, prefix: prefix2, scalar, point: point2, pointBytes };
+  }
+  function getPublicKey(privKey) {
+    return getExtendedPublicKey(privKey).pointBytes;
+  }
+  function hashDomainToScalar(context = Uint8Array.of(), ...msgs) {
+    const msg = concatBytes3(...msgs);
+    return modN_LE(cHash(domain(msg, ensureBytes("context", context), !!prehash)));
+  }
+  function sign2(msg, privKey, options = {}) {
+    msg = ensureBytes("message", msg);
+    if (prehash)
+      msg = prehash(msg);
+    const { prefix: prefix2, scalar, pointBytes } = getExtendedPublicKey(privKey);
+    const r2 = hashDomainToScalar(options.context, prefix2, msg);
+    const R = G.multiply(r2).toRawBytes();
+    const k = hashDomainToScalar(options.context, R, pointBytes, msg);
+    const s2 = modN2(r2 + k * scalar);
+    aInRange("signature.s", s2, _0n7, CURVE_ORDER);
+    const res = concatBytes3(R, numberToBytesLE(s2, Fp2.BYTES));
+    return ensureBytes("result", res, Fp2.BYTES * 2);
+  }
+  const verifyOpts = VERIFY_DEFAULT;
+  function verify2(sig, msg, publicKey, options = verifyOpts) {
+    const { context, zip215 } = options;
+    const len = Fp2.BYTES;
+    sig = ensureBytes("signature", sig, 2 * len);
+    msg = ensureBytes("message", msg);
+    publicKey = ensureBytes("publicKey", publicKey, len);
+    if (zip215 !== void 0)
+      abool("zip215", zip215);
+    if (prehash)
+      msg = prehash(msg);
+    const s2 = bytesToNumberLE(sig.slice(len, 2 * len));
+    let A2, R, SB;
+    try {
+      A2 = Point2.fromHex(publicKey, zip215);
+      R = Point2.fromHex(sig.slice(0, len), zip215);
+      SB = G.multiplyUnsafe(s2);
+    } catch (error2) {
+      return false;
+    }
+    if (!zip215 && A2.isSmallOrder())
+      return false;
+    const k = hashDomainToScalar(context, R.toRawBytes(), A2.toRawBytes(), msg);
+    const RkA = R.add(A2.multiplyUnsafe(k));
+    return RkA.subtract(SB).clearCofactor().equals(Point2.ZERO);
+  }
+  G._setWindowSize(8);
+  const utils = {
+    getExtendedPublicKey,
+    /** ed25519 priv keys are uniform 32b. No need to check for modulo bias, like in secp256k1. */
+    randomPrivateKey: () => randomBytes2(Fp2.BYTES),
+    /**
+     * We're doing scalar multiplication (used in getPublicKey etc) with precomputed BASE_POINT
+     * values. This slows down first getPublicKey() by milliseconds (see Speed section),
+     * but allows to speed-up subsequent getPublicKey() calls up to 20x.
+     * @param windowSize 2, 4, 8, 16
+     */
+    precompute(windowSize = 8, point2 = Point2.BASE) {
+      point2._setWindowSize(windowSize);
+      point2.multiply(BigInt(3));
+      return point2;
+    }
+  };
+  return {
+    CURVE,
+    getPublicKey,
+    sign: sign2,
+    verify: verify2,
+    ExtendedPoint: Point2,
+    utils
+  };
+}
+var _0n7, _1n7, _2n5, _8n2, VERIFY_DEFAULT;
+var init_edwards = __esm({
+  "node_modules/@noble/curves/esm/abstract/edwards.js"() {
+    init_curve();
+    init_modular();
+    init_utils4();
+    _0n7 = BigInt(0);
+    _1n7 = BigInt(1);
+    _2n5 = BigInt(2);
+    _8n2 = BigInt(8);
+    VERIFY_DEFAULT = { zip215: true };
+  }
+});
+
+// node_modules/@noble/curves/esm/abstract/montgomery.js
+function validateOpts3(curve) {
+  validateObject(curve, {
+    adjustScalarBytes: "function",
+    powPminus2: "function"
+  });
+  return Object.freeze({ ...curve });
+}
+function montgomery(curveDef) {
+  const CURVE = validateOpts3(curveDef);
+  const { P, type, adjustScalarBytes: adjustScalarBytes2, powPminus2 } = CURVE;
+  const is25519 = type === "x25519";
+  if (!is25519 && type !== "x448")
+    throw new Error("invalid type");
+  const montgomeryBits = is25519 ? 255 : 448;
+  const fieldLen = is25519 ? 32 : 56;
+  const Gu = is25519 ? BigInt(9) : BigInt(5);
+  const a24 = is25519 ? BigInt(121665) : BigInt(39081);
+  const minScalar = is25519 ? _2n6 ** BigInt(254) : _2n6 ** BigInt(447);
+  const maxAdded = is25519 ? BigInt(8) * _2n6 ** BigInt(251) - _1n8 : BigInt(4) * _2n6 ** BigInt(445) - _1n8;
+  const maxScalar = minScalar + maxAdded + _1n8;
+  const modP2 = (n) => mod(n, P);
+  const GuBytes = encodeU(Gu);
+  function encodeU(u) {
+    return numberToBytesLE(modP2(u), fieldLen);
+  }
+  function decodeU(u) {
+    const _u = ensureBytes("u coordinate", u, fieldLen);
+    if (is25519)
+      _u[31] &= 127;
+    return modP2(bytesToNumberLE(_u));
+  }
+  function decodeScalar(scalar) {
+    return bytesToNumberLE(adjustScalarBytes2(ensureBytes("scalar", scalar, fieldLen)));
+  }
+  function scalarMult(scalar, u) {
+    const pu = montgomeryLadder(decodeU(u), decodeScalar(scalar));
+    if (pu === _0n8)
+      throw new Error("invalid private or public key received");
+    return encodeU(pu);
+  }
+  function scalarMultBase(scalar) {
+    return scalarMult(scalar, GuBytes);
+  }
+  function cswap(swap, x_2, x_3) {
+    const dummy = modP2(swap * (x_2 - x_3));
+    x_2 = modP2(x_2 - dummy);
+    x_3 = modP2(x_3 + dummy);
+    return { x_2, x_3 };
+  }
+  function montgomeryLadder(u, scalar) {
+    aInRange("u", u, _0n8, P);
+    aInRange("scalar", scalar, minScalar, maxScalar);
+    const k = scalar;
+    const x_1 = u;
+    let x_2 = _1n8;
+    let z_2 = _0n8;
+    let x_3 = u;
+    let z_3 = _1n8;
+    let swap = _0n8;
+    for (let t2 = BigInt(montgomeryBits - 1); t2 >= _0n8; t2--) {
+      const k_t = k >> t2 & _1n8;
+      swap ^= k_t;
+      ({ x_2, x_3 } = cswap(swap, x_2, x_3));
+      ({ x_2: z_2, x_3: z_3 } = cswap(swap, z_2, z_3));
+      swap = k_t;
+      const A2 = x_2 + z_2;
+      const AA = modP2(A2 * A2);
+      const B = x_2 - z_2;
+      const BB = modP2(B * B);
+      const E = AA - BB;
+      const C = x_3 + z_3;
+      const D = x_3 - z_3;
+      const DA = modP2(D * A2);
+      const CB = modP2(C * B);
+      const dacb = DA + CB;
+      const da_cb = DA - CB;
+      x_3 = modP2(dacb * dacb);
+      z_3 = modP2(x_1 * modP2(da_cb * da_cb));
+      x_2 = modP2(AA * BB);
+      z_2 = modP2(E * (AA + modP2(a24 * E)));
+    }
+    ({ x_2, x_3 } = cswap(swap, x_2, x_3));
+    ({ x_2: z_2, x_3: z_3 } = cswap(swap, z_2, z_3));
+    const z2 = powPminus2(z_2);
+    return modP2(x_2 * z2);
+  }
+  return {
+    scalarMult,
+    scalarMultBase,
+    getSharedSecret: (privateKey, publicKey) => scalarMult(privateKey, publicKey),
+    getPublicKey: (privateKey) => scalarMultBase(privateKey),
+    utils: { randomPrivateKey: () => CURVE.randomBytes(fieldLen) },
+    GuBytes: GuBytes.slice()
+  };
+}
+var _0n8, _1n8, _2n6;
+var init_montgomery = __esm({
+  "node_modules/@noble/curves/esm/abstract/montgomery.js"() {
+    init_modular();
+    init_utils4();
+    _0n8 = BigInt(0);
+    _1n8 = BigInt(1);
+    _2n6 = BigInt(2);
+  }
+});
+
+// node_modules/@noble/curves/esm/ed25519.js
+var ed25519_exports = {};
+__export(ed25519_exports, {
+  ED25519_TORSION_SUBGROUP: () => ED25519_TORSION_SUBGROUP,
+  RistrettoPoint: () => RistrettoPoint,
+  ed25519: () => ed25519,
+  ed25519_hasher: () => ed25519_hasher,
+  ed25519ctx: () => ed25519ctx,
+  ed25519ph: () => ed25519ph,
+  edwardsToMontgomery: () => edwardsToMontgomery,
+  edwardsToMontgomeryPriv: () => edwardsToMontgomeryPriv,
+  edwardsToMontgomeryPub: () => edwardsToMontgomeryPub,
+  encodeToCurve: () => encodeToCurve2,
+  hashToCurve: () => hashToCurve2,
+  hashToRistretto255: () => hashToRistretto255,
+  hash_to_ristretto255: () => hash_to_ristretto255,
+  x25519: () => x25519
+});
+function ed25519_pow_2_252_3(x2) {
+  const _10n = BigInt(10), _20n = BigInt(20), _40n = BigInt(40), _80n = BigInt(80);
+  const P = ED25519_P;
+  const x22 = x2 * x2 % P;
+  const b2 = x22 * x2 % P;
+  const b4 = pow2(b2, _2n7, P) * b2 % P;
+  const b5 = pow2(b4, _1n9, P) * x2 % P;
+  const b10 = pow2(b5, _5n2, P) * b5 % P;
+  const b20 = pow2(b10, _10n, P) * b10 % P;
+  const b40 = pow2(b20, _20n, P) * b20 % P;
+  const b80 = pow2(b40, _40n, P) * b40 % P;
+  const b160 = pow2(b80, _80n, P) * b80 % P;
+  const b240 = pow2(b160, _80n, P) * b80 % P;
+  const b250 = pow2(b240, _10n, P) * b10 % P;
+  const pow_p_5_8 = pow2(b250, _2n7, P) * x2 % P;
+  return { pow_p_5_8, b2 };
+}
+function adjustScalarBytes(bytes) {
+  bytes[0] &= 248;
+  bytes[31] &= 127;
+  bytes[31] |= 64;
+  return bytes;
+}
+function uvRatio(u, v) {
+  const P = ED25519_P;
+  const v3 = mod(v * v * v, P);
+  const v7 = mod(v3 * v3 * v, P);
+  const pow = ed25519_pow_2_252_3(u * v7).pow_p_5_8;
+  let x2 = mod(u * v3 * pow, P);
+  const vx2 = mod(v * x2 * x2, P);
+  const root1 = x2;
+  const root2 = mod(x2 * ED25519_SQRT_M1, P);
+  const useRoot1 = vx2 === u;
+  const useRoot2 = vx2 === mod(-u, P);
+  const noRoot = vx2 === mod(-u * ED25519_SQRT_M1, P);
+  if (useRoot1)
+    x2 = root1;
+  if (useRoot2 || noRoot)
+    x2 = root2;
+  if (isNegativeLE(x2, P))
+    x2 = mod(-x2, P);
+  return { isValid: useRoot1 || useRoot2, value: x2 };
+}
+function ed25519_domain(data, ctx, phflag) {
+  if (ctx.length > 255)
+    throw new Error("Context is too big");
+  return concatBytes(utf8ToBytes("SigEd25519 no Ed25519 collisions"), new Uint8Array([phflag ? 1 : 0, ctx.length]), ctx, data);
+}
+function edwardsToMontgomeryPub(edwardsPub) {
+  const { y } = ed25519.ExtendedPoint.fromHex(edwardsPub);
+  const _1n10 = BigInt(1);
+  return Fp.toBytes(Fp.create((_1n10 + y) * Fp.inv(_1n10 - y)));
+}
+function edwardsToMontgomeryPriv(edwardsPriv) {
+  const hashed = ed25519Defaults.hash(edwardsPriv.subarray(0, 32));
+  return ed25519Defaults.adjustScalarBytes(hashed).subarray(0, 32);
+}
+function map_to_curve_elligator2_curve25519(u) {
+  const ELL2_C4 = (Fp.ORDER - _5n2) / _8n3;
+  const ELL2_J = BigInt(486662);
+  let tv1 = Fp.sqr(u);
+  tv1 = Fp.mul(tv1, _2n7);
+  let xd = Fp.add(tv1, Fp.ONE);
+  let x1n = Fp.neg(ELL2_J);
+  let tv2 = Fp.sqr(xd);
+  let gxd = Fp.mul(tv2, xd);
+  let gx1 = Fp.mul(tv1, ELL2_J);
+  gx1 = Fp.mul(gx1, x1n);
+  gx1 = Fp.add(gx1, tv2);
+  gx1 = Fp.mul(gx1, x1n);
+  let tv3 = Fp.sqr(gxd);
+  tv2 = Fp.sqr(tv3);
+  tv3 = Fp.mul(tv3, gxd);
+  tv3 = Fp.mul(tv3, gx1);
+  tv2 = Fp.mul(tv2, tv3);
+  let y11 = Fp.pow(tv2, ELL2_C4);
+  y11 = Fp.mul(y11, tv3);
+  let y12 = Fp.mul(y11, ELL2_C3);
+  tv2 = Fp.sqr(y11);
+  tv2 = Fp.mul(tv2, gxd);
+  let e1 = Fp.eql(tv2, gx1);
+  let y1 = Fp.cmov(y12, y11, e1);
+  let x2n = Fp.mul(x1n, tv1);
+  let y21 = Fp.mul(y11, u);
+  y21 = Fp.mul(y21, ELL2_C2);
+  let y22 = Fp.mul(y21, ELL2_C3);
+  let gx2 = Fp.mul(gx1, tv1);
+  tv2 = Fp.sqr(y21);
+  tv2 = Fp.mul(tv2, gxd);
+  let e2 = Fp.eql(tv2, gx2);
+  let y2 = Fp.cmov(y22, y21, e2);
+  tv2 = Fp.sqr(y1);
+  tv2 = Fp.mul(tv2, gxd);
+  let e3 = Fp.eql(tv2, gx1);
+  let xn = Fp.cmov(x2n, x1n, e3);
+  let y = Fp.cmov(y2, y1, e3);
+  let e4 = Fp.isOdd(y);
+  y = Fp.cmov(y, Fp.neg(y), e3 !== e4);
+  return { xMn: xn, xMd: xd, yMn: y, yMd: _1n9 };
+}
+function map_to_curve_elligator2_edwards25519(u) {
+  const { xMn, xMd, yMn, yMd } = map_to_curve_elligator2_curve25519(u);
+  let xn = Fp.mul(xMn, yMd);
+  xn = Fp.mul(xn, ELL2_C1_EDWARDS);
+  let xd = Fp.mul(xMd, yMn);
+  let yn = Fp.sub(xMn, xMd);
+  let yd = Fp.add(xMn, xMd);
+  let tv1 = Fp.mul(xd, yd);
+  let e2 = Fp.eql(tv1, Fp.ZERO);
+  xn = Fp.cmov(xn, Fp.ZERO, e2);
+  xd = Fp.cmov(xd, Fp.ONE, e2);
+  yn = Fp.cmov(yn, Fp.ONE, e2);
+  yd = Fp.cmov(yd, Fp.ONE, e2);
+  const [xd_inv, yd_inv] = FpInvertBatch(Fp, [xd, yd], true);
+  return { x: Fp.mul(xn, xd_inv), y: Fp.mul(yn, yd_inv) };
+}
+function aristp(other) {
+  if (!(other instanceof RistPoint))
+    throw new Error("RistrettoPoint expected");
+}
+function calcElligatorRistrettoMap(r0) {
+  const { d } = ed25519.CURVE;
+  const P = ed25519.CURVE.Fp.ORDER;
+  const mod2 = ed25519.CURVE.Fp.create;
+  const r2 = mod2(SQRT_M1 * r0 * r0);
+  const Ns = mod2((r2 + _1n9) * ONE_MINUS_D_SQ);
+  let c = BigInt(-1);
+  const D = mod2((c - d * r2) * mod2(r2 + d));
+  let { isValid: Ns_D_is_sq, value: s2 } = uvRatio(Ns, D);
+  let s_ = mod2(s2 * r0);
+  if (!isNegativeLE(s_, P))
+    s_ = mod2(-s_);
+  if (!Ns_D_is_sq)
+    s2 = s_;
+  if (!Ns_D_is_sq)
+    c = r2;
+  const Nt = mod2(c * (r2 - _1n9) * D_MINUS_ONE_SQ - D);
+  const s22 = s2 * s2;
+  const W0 = mod2((s2 + s2) * D);
+  const W1 = mod2(Nt * SQRT_AD_MINUS_ONE);
+  const W2 = mod2(_1n9 - s22);
+  const W3 = mod2(_1n9 + s22);
+  return new ed25519.ExtendedPoint(mod2(W0 * W3), mod2(W2 * W1), mod2(W1 * W3), mod2(W0 * W2));
+}
+var ED25519_P, ED25519_SQRT_M1, _0n9, _1n9, _2n7, _3n3, _5n2, _8n3, ED25519_TORSION_SUBGROUP, Fp, ed25519Defaults, ed25519, ed25519ctx, ed25519ph, x25519, edwardsToMontgomery, ELL2_C1, ELL2_C2, ELL2_C3, ELL2_C1_EDWARDS, ed25519_hasher, hashToCurve2, encodeToCurve2, SQRT_M1, SQRT_AD_MINUS_ONE, INVSQRT_A_MINUS_D, ONE_MINUS_D_SQ, D_MINUS_ONE_SQ, invertSqrt, MAX_255B, bytes255ToNumberLE, RistPoint, RistrettoPoint, hashToRistretto255, hash_to_ristretto255;
+var init_ed25519 = __esm({
+  "node_modules/@noble/curves/esm/ed25519.js"() {
+    init_sha2();
+    init_utils2();
+    init_curve();
+    init_edwards();
+    init_hash_to_curve();
+    init_modular();
+    init_montgomery();
+    init_utils4();
+    ED25519_P = BigInt("57896044618658097711785492504343953926634992332820282019728792003956564819949");
+    ED25519_SQRT_M1 = /* @__PURE__ */ BigInt("19681161376707505956807079304988542015446066515923890162744021073123829784752");
+    _0n9 = BigInt(0);
+    _1n9 = BigInt(1);
+    _2n7 = BigInt(2);
+    _3n3 = BigInt(3);
+    _5n2 = BigInt(5);
+    _8n3 = BigInt(8);
+    ED25519_TORSION_SUBGROUP = [
+      "0100000000000000000000000000000000000000000000000000000000000000",
+      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+      "0000000000000000000000000000000000000000000000000000000000000080",
+      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+      "0000000000000000000000000000000000000000000000000000000000000000",
+      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa"
+    ];
+    Fp = /* @__PURE__ */ (() => Field(ED25519_P, void 0, true))();
+    ed25519Defaults = /* @__PURE__ */ (() => ({
+      // Removing Fp.create() will still work, and is 10% faster on sign
+      a: Fp.create(BigInt(-1)),
+      // d is -121665/121666 a.k.a. Fp.neg(121665 * Fp.inv(121666))
+      d: BigInt("37095705934669439343138083508754565189542113879843219016388785533085940283555"),
+      // Finite field 2n**255n - 19n
+      Fp,
+      // Subgroup order 2n**252n + 27742317777372353535851937790883648493n;
+      n: BigInt("7237005577332262213973186563042994240857116359379907606001950938285454250989"),
+      h: _8n3,
+      Gx: BigInt("15112221349535400772501151409588531511454012693041857206046113283949847762202"),
+      Gy: BigInt("46316835694926478169428394003475163141307993866256225615783033603165251855960"),
+      hash: sha512,
+      randomBytes,
+      adjustScalarBytes,
+      // dom2
+      // Ratio of u to v. Allows us to combine inversion and square root. Uses algo from RFC8032 5.1.3.
+      // Constant-time, u/√v
+      uvRatio
+    }))();
+    ed25519 = /* @__PURE__ */ (() => twistedEdwards(ed25519Defaults))();
+    ed25519ctx = /* @__PURE__ */ (() => twistedEdwards({
+      ...ed25519Defaults,
+      domain: ed25519_domain
+    }))();
+    ed25519ph = /* @__PURE__ */ (() => twistedEdwards(Object.assign({}, ed25519Defaults, {
+      domain: ed25519_domain,
+      prehash: sha512
+    })))();
+    x25519 = /* @__PURE__ */ (() => montgomery({
+      P: ED25519_P,
+      type: "x25519",
+      powPminus2: (x2) => {
+        const P = ED25519_P;
+        const { pow_p_5_8, b2 } = ed25519_pow_2_252_3(x2);
+        return mod(pow2(pow_p_5_8, _3n3, P) * b2, P);
+      },
+      adjustScalarBytes,
+      randomBytes
+    }))();
+    edwardsToMontgomery = edwardsToMontgomeryPub;
+    ELL2_C1 = /* @__PURE__ */ (() => (Fp.ORDER + _3n3) / _8n3)();
+    ELL2_C2 = /* @__PURE__ */ (() => Fp.pow(_2n7, ELL2_C1))();
+    ELL2_C3 = /* @__PURE__ */ (() => Fp.sqrt(Fp.neg(Fp.ONE)))();
+    ELL2_C1_EDWARDS = /* @__PURE__ */ (() => FpSqrtEven(Fp, Fp.neg(BigInt(486664))))();
+    ed25519_hasher = /* @__PURE__ */ (() => createHasher2(ed25519.ExtendedPoint, (scalars) => map_to_curve_elligator2_edwards25519(scalars[0]), {
+      DST: "edwards25519_XMD:SHA-512_ELL2_RO_",
+      encodeDST: "edwards25519_XMD:SHA-512_ELL2_NU_",
+      p: Fp.ORDER,
+      m: 1,
+      k: 128,
+      expand: "xmd",
+      hash: sha512
+    }))();
+    hashToCurve2 = /* @__PURE__ */ (() => ed25519_hasher.hashToCurve)();
+    encodeToCurve2 = /* @__PURE__ */ (() => ed25519_hasher.encodeToCurve)();
+    SQRT_M1 = ED25519_SQRT_M1;
+    SQRT_AD_MINUS_ONE = /* @__PURE__ */ BigInt("25063068953384623474111414158702152701244531502492656460079210482610430750235");
+    INVSQRT_A_MINUS_D = /* @__PURE__ */ BigInt("54469307008909316920995813868745141605393597292927456921205312896311721017578");
+    ONE_MINUS_D_SQ = /* @__PURE__ */ BigInt("1159843021668779879193775521855586647937357759715417654439879720876111806838");
+    D_MINUS_ONE_SQ = /* @__PURE__ */ BigInt("40440834346308536858101042469323190826248399146238708352240133220865137265952");
+    invertSqrt = (number2) => uvRatio(_1n9, number2);
+    MAX_255B = /* @__PURE__ */ BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+    bytes255ToNumberLE = (bytes) => ed25519.CURVE.Fp.create(bytesToNumberLE(bytes) & MAX_255B);
+    RistPoint = class _RistPoint {
+      // Private property to discourage combining ExtendedPoint + RistrettoPoint
+      // Always use Ristretto encoding/decoding instead.
+      constructor(ep) {
+        this.ep = ep;
+      }
+      static fromAffine(ap) {
+        return new _RistPoint(ed25519.ExtendedPoint.fromAffine(ap));
+      }
+      /**
+       * Takes uniform output of 64-byte hash function like sha512 and converts it to `RistrettoPoint`.
+       * The hash-to-group operation applies Elligator twice and adds the results.
+       * **Note:** this is one-way map, there is no conversion from point to hash.
+       * Described in [RFC9380](https://www.rfc-editor.org/rfc/rfc9380#appendix-B) and on
+       * the [website](https://ristretto.group/formulas/elligator.html).
+       * @param hex 64-byte output of a hash function
+       */
+      static hashToCurve(hex) {
+        hex = ensureBytes("ristrettoHash", hex, 64);
+        const r1 = bytes255ToNumberLE(hex.slice(0, 32));
+        const R1 = calcElligatorRistrettoMap(r1);
+        const r2 = bytes255ToNumberLE(hex.slice(32, 64));
+        const R2 = calcElligatorRistrettoMap(r2);
+        return new _RistPoint(R1.add(R2));
+      }
+      /**
+       * Converts ristretto-encoded string to ristretto point.
+       * Described in [RFC9496](https://www.rfc-editor.org/rfc/rfc9496#name-decode).
+       * @param hex Ristretto-encoded 32 bytes. Not every 32-byte string is valid ristretto encoding
+       */
+      static fromHex(hex) {
+        hex = ensureBytes("ristrettoHex", hex, 32);
+        const { a, d } = ed25519.CURVE;
+        const P = ed25519.CURVE.Fp.ORDER;
+        const mod2 = ed25519.CURVE.Fp.create;
+        const emsg = "RistrettoPoint.fromHex: the hex is not valid encoding of RistrettoPoint";
+        const s2 = bytes255ToNumberLE(hex);
+        if (!equalBytes(numberToBytesLE(s2, 32), hex) || isNegativeLE(s2, P))
+          throw new Error(emsg);
+        const s22 = mod2(s2 * s2);
+        const u1 = mod2(_1n9 + a * s22);
+        const u2 = mod2(_1n9 - a * s22);
+        const u1_2 = mod2(u1 * u1);
+        const u2_2 = mod2(u2 * u2);
+        const v = mod2(a * d * u1_2 - u2_2);
+        const { isValid: isValid2, value: I } = invertSqrt(mod2(v * u2_2));
+        const Dx = mod2(I * u2);
+        const Dy = mod2(I * Dx * v);
+        let x2 = mod2((s2 + s2) * Dx);
+        if (isNegativeLE(x2, P))
+          x2 = mod2(-x2);
+        const y = mod2(u1 * Dy);
+        const t2 = mod2(x2 * y);
+        if (!isValid2 || isNegativeLE(t2, P) || y === _0n9)
+          throw new Error(emsg);
+        return new _RistPoint(new ed25519.ExtendedPoint(x2, y, _1n9, t2));
+      }
+      static msm(points, scalars) {
+        const Fn = Field(ed25519.CURVE.n, ed25519.CURVE.nBitLength);
+        return pippenger(_RistPoint, Fn, points, scalars);
+      }
+      /**
+       * Encodes ristretto point to Uint8Array.
+       * Described in [RFC9496](https://www.rfc-editor.org/rfc/rfc9496#name-encode).
+       */
+      toRawBytes() {
+        let { ex: x2, ey: y, ez: z, et: t2 } = this.ep;
+        const P = ed25519.CURVE.Fp.ORDER;
+        const mod2 = ed25519.CURVE.Fp.create;
+        const u1 = mod2(mod2(z + y) * mod2(z - y));
+        const u2 = mod2(x2 * y);
+        const u2sq = mod2(u2 * u2);
+        const { value: invsqrt } = invertSqrt(mod2(u1 * u2sq));
+        const D1 = mod2(invsqrt * u1);
+        const D2 = mod2(invsqrt * u2);
+        const zInv = mod2(D1 * D2 * t2);
+        let D;
+        if (isNegativeLE(t2 * zInv, P)) {
+          let _x = mod2(y * SQRT_M1);
+          let _y = mod2(x2 * SQRT_M1);
+          x2 = _x;
+          y = _y;
+          D = mod2(D1 * INVSQRT_A_MINUS_D);
+        } else {
+          D = D2;
+        }
+        if (isNegativeLE(x2 * zInv, P))
+          y = mod2(-y);
+        let s2 = mod2((z - y) * D);
+        if (isNegativeLE(s2, P))
+          s2 = mod2(-s2);
+        return numberToBytesLE(s2, 32);
+      }
+      toHex() {
+        return bytesToHex2(this.toRawBytes());
+      }
+      toString() {
+        return this.toHex();
+      }
+      /**
+       * Compares two Ristretto points.
+       * Described in [RFC9496](https://www.rfc-editor.org/rfc/rfc9496#name-equals).
+       */
+      equals(other) {
+        aristp(other);
+        const { ex: X1, ey: Y1 } = this.ep;
+        const { ex: X2, ey: Y2 } = other.ep;
+        const mod2 = ed25519.CURVE.Fp.create;
+        const one = mod2(X1 * Y2) === mod2(Y1 * X2);
+        const two = mod2(Y1 * Y2) === mod2(X1 * X2);
+        return one || two;
+      }
+      add(other) {
+        aristp(other);
+        return new _RistPoint(this.ep.add(other.ep));
+      }
+      subtract(other) {
+        aristp(other);
+        return new _RistPoint(this.ep.subtract(other.ep));
+      }
+      multiply(scalar) {
+        return new _RistPoint(this.ep.multiply(scalar));
+      }
+      multiplyUnsafe(scalar) {
+        return new _RistPoint(this.ep.multiplyUnsafe(scalar));
+      }
+      double() {
+        return new _RistPoint(this.ep.double());
+      }
+      negate() {
+        return new _RistPoint(this.ep.negate());
+      }
+    };
+    RistrettoPoint = /* @__PURE__ */ (() => {
+      if (!RistPoint.BASE)
+        RistPoint.BASE = new RistPoint(ed25519.ExtendedPoint.BASE);
+      if (!RistPoint.ZERO)
+        RistPoint.ZERO = new RistPoint(ed25519.ExtendedPoint.ZERO);
+      return RistPoint;
+    })();
+    hashToRistretto255 = (msg, options) => {
+      const d = options.DST;
+      const DST = typeof d === "string" ? utf8ToBytes(d) : d;
+      const uniform_bytes = expand_message_xmd(msg, DST, 64, sha512);
+      const P = RistPoint.hashToCurve(uniform_bytes);
+      return P;
+    };
+    hash_to_ristretto255 = hashToRistretto255;
+  }
+});
+
 // node_modules/requires-port/index.js
 var require_requires_port = __commonJS({
   "node_modules/requires-port/index.js"(exports2, module2) {
@@ -38483,7 +39428,7 @@ function exceedsDomainLimits(domain) {
   }
   return total > MAX_DOMAIN_LENGTH;
 }
-function normalizeDomain(domain, toUnicode2) {
+function normalizeDomain2(domain, toUnicode2) {
   if (typeof import_node_url3.default.domainToASCII === "function" && typeof import_node_url3.default.domainToUnicode === "function" && !URL_PARSER_UNSAFE.test(domain)) {
     const ascii = import_node_url3.default.domainToASCII(domain);
     const mapped = ascii && toUnicode2 ? import_node_url3.default.domainToUnicode(ascii) : ascii;
@@ -39604,7 +40549,7 @@ var init_mime_node = __esm({
         let encodedDomain = domain;
         const smtputf8 = /[\x80-\uFFFF]/.test(user);
         try {
-          encodedDomain = normalizeDomain(domain.toLowerCase(), smtputf8);
+          encodedDomain = normalizeDomain2(domain.toLowerCase(), smtputf8);
         } catch (_err) {
         }
         return `${this._normalizeLocalPart(user)}@${encodedDomain}`;
@@ -46333,912 +47278,6 @@ var init_nodemailer = __esm({
       getTestMessageUrl
     };
     nodemailer_default = nodemailer;
-  }
-});
-
-// node_modules/@noble/curves/esm/abstract/edwards.js
-function validateOpts2(curve) {
-  const opts = validateBasic(curve);
-  validateObject(curve, {
-    hash: "function",
-    a: "bigint",
-    d: "bigint",
-    randomBytes: "function"
-  }, {
-    adjustScalarBytes: "function",
-    domain: "function",
-    uvRatio: "function",
-    mapToCurve: "function"
-  });
-  return Object.freeze({ ...opts });
-}
-function twistedEdwards(curveDef) {
-  const CURVE = validateOpts2(curveDef);
-  const { Fp: Fp2, n: CURVE_ORDER, prehash, hash: cHash, randomBytes: randomBytes2, nByteLength, h: cofactor } = CURVE;
-  const MASK = _2n5 << BigInt(nByteLength * 8) - _1n7;
-  const modP2 = Fp2.create;
-  const Fn = Field(CURVE.n, CURVE.nBitLength);
-  function isEdValidXY(x2, y) {
-    const x22 = Fp2.sqr(x2);
-    const y2 = Fp2.sqr(y);
-    const left = Fp2.add(Fp2.mul(CURVE.a, x22), y2);
-    const right = Fp2.add(Fp2.ONE, Fp2.mul(CURVE.d, Fp2.mul(x22, y2)));
-    return Fp2.eql(left, right);
-  }
-  if (!isEdValidXY(CURVE.Gx, CURVE.Gy))
-    throw new Error("bad curve params: generator point");
-  const uvRatio2 = CURVE.uvRatio || ((u, v) => {
-    try {
-      return { isValid: true, value: Fp2.sqrt(u * Fp2.inv(v)) };
-    } catch (e2) {
-      return { isValid: false, value: _0n7 };
-    }
-  });
-  const adjustScalarBytes2 = CURVE.adjustScalarBytes || ((bytes) => bytes);
-  const domain = CURVE.domain || ((data, ctx, phflag) => {
-    abool("phflag", phflag);
-    if (ctx.length || phflag)
-      throw new Error("Contexts/pre-hash are not supported");
-    return data;
-  });
-  function aCoordinate(title, n, banZero = false) {
-    const min = banZero ? _1n7 : _0n7;
-    aInRange("coordinate " + title, n, min, MASK);
-  }
-  function aextpoint(other) {
-    if (!(other instanceof Point2))
-      throw new Error("ExtendedPoint expected");
-  }
-  const toAffineMemo = memoized((p, iz) => {
-    const { ex: x2, ey: y, ez: z } = p;
-    const is0 = p.is0();
-    if (iz == null)
-      iz = is0 ? _8n2 : Fp2.inv(z);
-    const ax = modP2(x2 * iz);
-    const ay = modP2(y * iz);
-    const zz = modP2(z * iz);
-    if (is0)
-      return { x: _0n7, y: _1n7 };
-    if (zz !== _1n7)
-      throw new Error("invZ was invalid");
-    return { x: ax, y: ay };
-  });
-  const assertValidMemo = memoized((p) => {
-    const { a, d } = CURVE;
-    if (p.is0())
-      throw new Error("bad point: ZERO");
-    const { ex: X, ey: Y, ez: Z2, et: T } = p;
-    const X2 = modP2(X * X);
-    const Y2 = modP2(Y * Y);
-    const Z22 = modP2(Z2 * Z2);
-    const Z4 = modP2(Z22 * Z22);
-    const aX2 = modP2(X2 * a);
-    const left = modP2(Z22 * modP2(aX2 + Y2));
-    const right = modP2(Z4 + modP2(d * modP2(X2 * Y2)));
-    if (left !== right)
-      throw new Error("bad point: equation left != right (1)");
-    const XY = modP2(X * Y);
-    const ZT = modP2(Z2 * T);
-    if (XY !== ZT)
-      throw new Error("bad point: equation left != right (2)");
-    return true;
-  });
-  class Point2 {
-    constructor(ex, ey, ez, et) {
-      aCoordinate("x", ex);
-      aCoordinate("y", ey);
-      aCoordinate("z", ez, true);
-      aCoordinate("t", et);
-      this.ex = ex;
-      this.ey = ey;
-      this.ez = ez;
-      this.et = et;
-      Object.freeze(this);
-    }
-    get x() {
-      return this.toAffine().x;
-    }
-    get y() {
-      return this.toAffine().y;
-    }
-    static fromAffine(p) {
-      if (p instanceof Point2)
-        throw new Error("extended point not allowed");
-      const { x: x2, y } = p || {};
-      aCoordinate("x", x2);
-      aCoordinate("y", y);
-      return new Point2(x2, y, _1n7, modP2(x2 * y));
-    }
-    static normalizeZ(points) {
-      const toInv = FpInvertBatch(Fp2, points.map((p) => p.ez));
-      return points.map((p, i2) => p.toAffine(toInv[i2])).map(Point2.fromAffine);
-    }
-    // Multiscalar Multiplication
-    static msm(points, scalars) {
-      return pippenger(Point2, Fn, points, scalars);
-    }
-    // "Private method", don't use it directly
-    _setWindowSize(windowSize) {
-      wnaf.setWindowSize(this, windowSize);
-    }
-    // Not required for fromHex(), which always creates valid points.
-    // Could be useful for fromAffine().
-    assertValidity() {
-      assertValidMemo(this);
-    }
-    // Compare one point to another.
-    equals(other) {
-      aextpoint(other);
-      const { ex: X1, ey: Y1, ez: Z1 } = this;
-      const { ex: X2, ey: Y2, ez: Z2 } = other;
-      const X1Z2 = modP2(X1 * Z2);
-      const X2Z1 = modP2(X2 * Z1);
-      const Y1Z2 = modP2(Y1 * Z2);
-      const Y2Z1 = modP2(Y2 * Z1);
-      return X1Z2 === X2Z1 && Y1Z2 === Y2Z1;
-    }
-    is0() {
-      return this.equals(Point2.ZERO);
-    }
-    negate() {
-      return new Point2(modP2(-this.ex), this.ey, this.ez, modP2(-this.et));
-    }
-    // Fast algo for doubling Extended Point.
-    // https://hyperelliptic.org/EFD/g1p/auto-twisted-extended.html#doubling-dbl-2008-hwcd
-    // Cost: 4M + 4S + 1*a + 6add + 1*2.
-    double() {
-      const { a } = CURVE;
-      const { ex: X1, ey: Y1, ez: Z1 } = this;
-      const A2 = modP2(X1 * X1);
-      const B = modP2(Y1 * Y1);
-      const C = modP2(_2n5 * modP2(Z1 * Z1));
-      const D = modP2(a * A2);
-      const x1y1 = X1 + Y1;
-      const E = modP2(modP2(x1y1 * x1y1) - A2 - B);
-      const G2 = D + B;
-      const F2 = G2 - C;
-      const H = D - B;
-      const X3 = modP2(E * F2);
-      const Y3 = modP2(G2 * H);
-      const T3 = modP2(E * H);
-      const Z3 = modP2(F2 * G2);
-      return new Point2(X3, Y3, Z3, T3);
-    }
-    // Fast algo for adding 2 Extended Points.
-    // https://hyperelliptic.org/EFD/g1p/auto-twisted-extended.html#addition-add-2008-hwcd
-    // Cost: 9M + 1*a + 1*d + 7add.
-    add(other) {
-      aextpoint(other);
-      const { a, d } = CURVE;
-      const { ex: X1, ey: Y1, ez: Z1, et: T1 } = this;
-      const { ex: X2, ey: Y2, ez: Z2, et: T2 } = other;
-      const A2 = modP2(X1 * X2);
-      const B = modP2(Y1 * Y2);
-      const C = modP2(T1 * d * T2);
-      const D = modP2(Z1 * Z2);
-      const E = modP2((X1 + Y1) * (X2 + Y2) - A2 - B);
-      const F2 = D - C;
-      const G2 = D + C;
-      const H = modP2(B - a * A2);
-      const X3 = modP2(E * F2);
-      const Y3 = modP2(G2 * H);
-      const T3 = modP2(E * H);
-      const Z3 = modP2(F2 * G2);
-      return new Point2(X3, Y3, Z3, T3);
-    }
-    subtract(other) {
-      return this.add(other.negate());
-    }
-    wNAF(n) {
-      return wnaf.wNAFCached(this, n, Point2.normalizeZ);
-    }
-    // Constant-time multiplication.
-    multiply(scalar) {
-      const n = scalar;
-      aInRange("scalar", n, _1n7, CURVE_ORDER);
-      const { p, f: f3 } = this.wNAF(n);
-      return Point2.normalizeZ([p, f3])[0];
-    }
-    // Non-constant-time multiplication. Uses double-and-add algorithm.
-    // It's faster, but should only be used when you don't care about
-    // an exposed private key e.g. sig verification.
-    // Does NOT allow scalars higher than CURVE.n.
-    // Accepts optional accumulator to merge with multiply (important for sparse scalars)
-    multiplyUnsafe(scalar, acc = Point2.ZERO) {
-      const n = scalar;
-      aInRange("scalar", n, _0n7, CURVE_ORDER);
-      if (n === _0n7)
-        return I;
-      if (this.is0() || n === _1n7)
-        return this;
-      return wnaf.wNAFCachedUnsafe(this, n, Point2.normalizeZ, acc);
-    }
-    // Checks if point is of small order.
-    // If you add something to small order point, you will have "dirty"
-    // point with torsion component.
-    // Multiplies point by cofactor and checks if the result is 0.
-    isSmallOrder() {
-      return this.multiplyUnsafe(cofactor).is0();
-    }
-    // Multiplies point by curve order and checks if the result is 0.
-    // Returns `false` is the point is dirty.
-    isTorsionFree() {
-      return wnaf.unsafeLadder(this, CURVE_ORDER).is0();
-    }
-    // Converts Extended point to default (x, y) coordinates.
-    // Can accept precomputed Z^-1 - for example, from invertBatch.
-    toAffine(iz) {
-      return toAffineMemo(this, iz);
-    }
-    clearCofactor() {
-      const { h: cofactor2 } = CURVE;
-      if (cofactor2 === _1n7)
-        return this;
-      return this.multiplyUnsafe(cofactor2);
-    }
-    // Converts hash string or Uint8Array to Point.
-    // Uses algo from RFC8032 5.1.3.
-    static fromHex(hex, zip215 = false) {
-      const { d, a } = CURVE;
-      const len = Fp2.BYTES;
-      hex = ensureBytes("pointHex", hex, len);
-      abool("zip215", zip215);
-      const normed = hex.slice();
-      const lastByte = hex[len - 1];
-      normed[len - 1] = lastByte & ~128;
-      const y = bytesToNumberLE(normed);
-      const max = zip215 ? MASK : Fp2.ORDER;
-      aInRange("pointHex.y", y, _0n7, max);
-      const y2 = modP2(y * y);
-      const u = modP2(y2 - _1n7);
-      const v = modP2(d * y2 - a);
-      let { isValid: isValid2, value: x2 } = uvRatio2(u, v);
-      if (!isValid2)
-        throw new Error("Point.fromHex: invalid y coordinate");
-      const isXOdd = (x2 & _1n7) === _1n7;
-      const isLastByteOdd = (lastByte & 128) !== 0;
-      if (!zip215 && x2 === _0n7 && isLastByteOdd)
-        throw new Error("Point.fromHex: x=0 and x_0=1");
-      if (isLastByteOdd !== isXOdd)
-        x2 = modP2(-x2);
-      return Point2.fromAffine({ x: x2, y });
-    }
-    static fromPrivateKey(privKey) {
-      const { scalar } = getPrivateScalar(privKey);
-      return G.multiply(scalar);
-    }
-    toRawBytes() {
-      const { x: x2, y } = this.toAffine();
-      const bytes = numberToBytesLE(y, Fp2.BYTES);
-      bytes[bytes.length - 1] |= x2 & _1n7 ? 128 : 0;
-      return bytes;
-    }
-    toHex() {
-      return bytesToHex2(this.toRawBytes());
-    }
-  }
-  Point2.BASE = new Point2(CURVE.Gx, CURVE.Gy, _1n7, modP2(CURVE.Gx * CURVE.Gy));
-  Point2.ZERO = new Point2(_0n7, _1n7, _1n7, _0n7);
-  const { BASE: G, ZERO: I } = Point2;
-  const wnaf = wNAF(Point2, nByteLength * 8);
-  function modN2(a) {
-    return mod(a, CURVE_ORDER);
-  }
-  function modN_LE(hash4) {
-    return modN2(bytesToNumberLE(hash4));
-  }
-  function getPrivateScalar(key) {
-    const len = Fp2.BYTES;
-    key = ensureBytes("private key", key, len);
-    const hashed = ensureBytes("hashed private key", cHash(key), 2 * len);
-    const head = adjustScalarBytes2(hashed.slice(0, len));
-    const prefix2 = hashed.slice(len, 2 * len);
-    const scalar = modN_LE(head);
-    return { head, prefix: prefix2, scalar };
-  }
-  function getExtendedPublicKey(key) {
-    const { head, prefix: prefix2, scalar } = getPrivateScalar(key);
-    const point2 = G.multiply(scalar);
-    const pointBytes = point2.toRawBytes();
-    return { head, prefix: prefix2, scalar, point: point2, pointBytes };
-  }
-  function getPublicKey(privKey) {
-    return getExtendedPublicKey(privKey).pointBytes;
-  }
-  function hashDomainToScalar(context = Uint8Array.of(), ...msgs) {
-    const msg = concatBytes3(...msgs);
-    return modN_LE(cHash(domain(msg, ensureBytes("context", context), !!prehash)));
-  }
-  function sign2(msg, privKey, options = {}) {
-    msg = ensureBytes("message", msg);
-    if (prehash)
-      msg = prehash(msg);
-    const { prefix: prefix2, scalar, pointBytes } = getExtendedPublicKey(privKey);
-    const r2 = hashDomainToScalar(options.context, prefix2, msg);
-    const R = G.multiply(r2).toRawBytes();
-    const k = hashDomainToScalar(options.context, R, pointBytes, msg);
-    const s2 = modN2(r2 + k * scalar);
-    aInRange("signature.s", s2, _0n7, CURVE_ORDER);
-    const res = concatBytes3(R, numberToBytesLE(s2, Fp2.BYTES));
-    return ensureBytes("result", res, Fp2.BYTES * 2);
-  }
-  const verifyOpts = VERIFY_DEFAULT;
-  function verify2(sig, msg, publicKey, options = verifyOpts) {
-    const { context, zip215 } = options;
-    const len = Fp2.BYTES;
-    sig = ensureBytes("signature", sig, 2 * len);
-    msg = ensureBytes("message", msg);
-    publicKey = ensureBytes("publicKey", publicKey, len);
-    if (zip215 !== void 0)
-      abool("zip215", zip215);
-    if (prehash)
-      msg = prehash(msg);
-    const s2 = bytesToNumberLE(sig.slice(len, 2 * len));
-    let A2, R, SB;
-    try {
-      A2 = Point2.fromHex(publicKey, zip215);
-      R = Point2.fromHex(sig.slice(0, len), zip215);
-      SB = G.multiplyUnsafe(s2);
-    } catch (error2) {
-      return false;
-    }
-    if (!zip215 && A2.isSmallOrder())
-      return false;
-    const k = hashDomainToScalar(context, R.toRawBytes(), A2.toRawBytes(), msg);
-    const RkA = R.add(A2.multiplyUnsafe(k));
-    return RkA.subtract(SB).clearCofactor().equals(Point2.ZERO);
-  }
-  G._setWindowSize(8);
-  const utils = {
-    getExtendedPublicKey,
-    /** ed25519 priv keys are uniform 32b. No need to check for modulo bias, like in secp256k1. */
-    randomPrivateKey: () => randomBytes2(Fp2.BYTES),
-    /**
-     * We're doing scalar multiplication (used in getPublicKey etc) with precomputed BASE_POINT
-     * values. This slows down first getPublicKey() by milliseconds (see Speed section),
-     * but allows to speed-up subsequent getPublicKey() calls up to 20x.
-     * @param windowSize 2, 4, 8, 16
-     */
-    precompute(windowSize = 8, point2 = Point2.BASE) {
-      point2._setWindowSize(windowSize);
-      point2.multiply(BigInt(3));
-      return point2;
-    }
-  };
-  return {
-    CURVE,
-    getPublicKey,
-    sign: sign2,
-    verify: verify2,
-    ExtendedPoint: Point2,
-    utils
-  };
-}
-var _0n7, _1n7, _2n5, _8n2, VERIFY_DEFAULT;
-var init_edwards = __esm({
-  "node_modules/@noble/curves/esm/abstract/edwards.js"() {
-    init_curve();
-    init_modular();
-    init_utils4();
-    _0n7 = BigInt(0);
-    _1n7 = BigInt(1);
-    _2n5 = BigInt(2);
-    _8n2 = BigInt(8);
-    VERIFY_DEFAULT = { zip215: true };
-  }
-});
-
-// node_modules/@noble/curves/esm/abstract/montgomery.js
-function validateOpts3(curve) {
-  validateObject(curve, {
-    adjustScalarBytes: "function",
-    powPminus2: "function"
-  });
-  return Object.freeze({ ...curve });
-}
-function montgomery(curveDef) {
-  const CURVE = validateOpts3(curveDef);
-  const { P, type, adjustScalarBytes: adjustScalarBytes2, powPminus2 } = CURVE;
-  const is25519 = type === "x25519";
-  if (!is25519 && type !== "x448")
-    throw new Error("invalid type");
-  const montgomeryBits = is25519 ? 255 : 448;
-  const fieldLen = is25519 ? 32 : 56;
-  const Gu = is25519 ? BigInt(9) : BigInt(5);
-  const a24 = is25519 ? BigInt(121665) : BigInt(39081);
-  const minScalar = is25519 ? _2n6 ** BigInt(254) : _2n6 ** BigInt(447);
-  const maxAdded = is25519 ? BigInt(8) * _2n6 ** BigInt(251) - _1n8 : BigInt(4) * _2n6 ** BigInt(445) - _1n8;
-  const maxScalar = minScalar + maxAdded + _1n8;
-  const modP2 = (n) => mod(n, P);
-  const GuBytes = encodeU(Gu);
-  function encodeU(u) {
-    return numberToBytesLE(modP2(u), fieldLen);
-  }
-  function decodeU(u) {
-    const _u = ensureBytes("u coordinate", u, fieldLen);
-    if (is25519)
-      _u[31] &= 127;
-    return modP2(bytesToNumberLE(_u));
-  }
-  function decodeScalar(scalar) {
-    return bytesToNumberLE(adjustScalarBytes2(ensureBytes("scalar", scalar, fieldLen)));
-  }
-  function scalarMult(scalar, u) {
-    const pu = montgomeryLadder(decodeU(u), decodeScalar(scalar));
-    if (pu === _0n8)
-      throw new Error("invalid private or public key received");
-    return encodeU(pu);
-  }
-  function scalarMultBase(scalar) {
-    return scalarMult(scalar, GuBytes);
-  }
-  function cswap(swap, x_2, x_3) {
-    const dummy = modP2(swap * (x_2 - x_3));
-    x_2 = modP2(x_2 - dummy);
-    x_3 = modP2(x_3 + dummy);
-    return { x_2, x_3 };
-  }
-  function montgomeryLadder(u, scalar) {
-    aInRange("u", u, _0n8, P);
-    aInRange("scalar", scalar, minScalar, maxScalar);
-    const k = scalar;
-    const x_1 = u;
-    let x_2 = _1n8;
-    let z_2 = _0n8;
-    let x_3 = u;
-    let z_3 = _1n8;
-    let swap = _0n8;
-    for (let t2 = BigInt(montgomeryBits - 1); t2 >= _0n8; t2--) {
-      const k_t = k >> t2 & _1n8;
-      swap ^= k_t;
-      ({ x_2, x_3 } = cswap(swap, x_2, x_3));
-      ({ x_2: z_2, x_3: z_3 } = cswap(swap, z_2, z_3));
-      swap = k_t;
-      const A2 = x_2 + z_2;
-      const AA = modP2(A2 * A2);
-      const B = x_2 - z_2;
-      const BB = modP2(B * B);
-      const E = AA - BB;
-      const C = x_3 + z_3;
-      const D = x_3 - z_3;
-      const DA = modP2(D * A2);
-      const CB = modP2(C * B);
-      const dacb = DA + CB;
-      const da_cb = DA - CB;
-      x_3 = modP2(dacb * dacb);
-      z_3 = modP2(x_1 * modP2(da_cb * da_cb));
-      x_2 = modP2(AA * BB);
-      z_2 = modP2(E * (AA + modP2(a24 * E)));
-    }
-    ({ x_2, x_3 } = cswap(swap, x_2, x_3));
-    ({ x_2: z_2, x_3: z_3 } = cswap(swap, z_2, z_3));
-    const z2 = powPminus2(z_2);
-    return modP2(x_2 * z2);
-  }
-  return {
-    scalarMult,
-    scalarMultBase,
-    getSharedSecret: (privateKey, publicKey) => scalarMult(privateKey, publicKey),
-    getPublicKey: (privateKey) => scalarMultBase(privateKey),
-    utils: { randomPrivateKey: () => CURVE.randomBytes(fieldLen) },
-    GuBytes: GuBytes.slice()
-  };
-}
-var _0n8, _1n8, _2n6;
-var init_montgomery = __esm({
-  "node_modules/@noble/curves/esm/abstract/montgomery.js"() {
-    init_modular();
-    init_utils4();
-    _0n8 = BigInt(0);
-    _1n8 = BigInt(1);
-    _2n6 = BigInt(2);
-  }
-});
-
-// node_modules/@noble/curves/esm/ed25519.js
-var ed25519_exports = {};
-__export(ed25519_exports, {
-  ED25519_TORSION_SUBGROUP: () => ED25519_TORSION_SUBGROUP,
-  RistrettoPoint: () => RistrettoPoint,
-  ed25519: () => ed25519,
-  ed25519_hasher: () => ed25519_hasher,
-  ed25519ctx: () => ed25519ctx,
-  ed25519ph: () => ed25519ph,
-  edwardsToMontgomery: () => edwardsToMontgomery,
-  edwardsToMontgomeryPriv: () => edwardsToMontgomeryPriv,
-  edwardsToMontgomeryPub: () => edwardsToMontgomeryPub,
-  encodeToCurve: () => encodeToCurve2,
-  hashToCurve: () => hashToCurve2,
-  hashToRistretto255: () => hashToRistretto255,
-  hash_to_ristretto255: () => hash_to_ristretto255,
-  x25519: () => x25519
-});
-function ed25519_pow_2_252_3(x2) {
-  const _10n = BigInt(10), _20n = BigInt(20), _40n = BigInt(40), _80n = BigInt(80);
-  const P = ED25519_P;
-  const x22 = x2 * x2 % P;
-  const b2 = x22 * x2 % P;
-  const b4 = pow2(b2, _2n7, P) * b2 % P;
-  const b5 = pow2(b4, _1n9, P) * x2 % P;
-  const b10 = pow2(b5, _5n2, P) * b5 % P;
-  const b20 = pow2(b10, _10n, P) * b10 % P;
-  const b40 = pow2(b20, _20n, P) * b20 % P;
-  const b80 = pow2(b40, _40n, P) * b40 % P;
-  const b160 = pow2(b80, _80n, P) * b80 % P;
-  const b240 = pow2(b160, _80n, P) * b80 % P;
-  const b250 = pow2(b240, _10n, P) * b10 % P;
-  const pow_p_5_8 = pow2(b250, _2n7, P) * x2 % P;
-  return { pow_p_5_8, b2 };
-}
-function adjustScalarBytes(bytes) {
-  bytes[0] &= 248;
-  bytes[31] &= 127;
-  bytes[31] |= 64;
-  return bytes;
-}
-function uvRatio(u, v) {
-  const P = ED25519_P;
-  const v3 = mod(v * v * v, P);
-  const v7 = mod(v3 * v3 * v, P);
-  const pow = ed25519_pow_2_252_3(u * v7).pow_p_5_8;
-  let x2 = mod(u * v3 * pow, P);
-  const vx2 = mod(v * x2 * x2, P);
-  const root1 = x2;
-  const root2 = mod(x2 * ED25519_SQRT_M1, P);
-  const useRoot1 = vx2 === u;
-  const useRoot2 = vx2 === mod(-u, P);
-  const noRoot = vx2 === mod(-u * ED25519_SQRT_M1, P);
-  if (useRoot1)
-    x2 = root1;
-  if (useRoot2 || noRoot)
-    x2 = root2;
-  if (isNegativeLE(x2, P))
-    x2 = mod(-x2, P);
-  return { isValid: useRoot1 || useRoot2, value: x2 };
-}
-function ed25519_domain(data, ctx, phflag) {
-  if (ctx.length > 255)
-    throw new Error("Context is too big");
-  return concatBytes(utf8ToBytes("SigEd25519 no Ed25519 collisions"), new Uint8Array([phflag ? 1 : 0, ctx.length]), ctx, data);
-}
-function edwardsToMontgomeryPub(edwardsPub) {
-  const { y } = ed25519.ExtendedPoint.fromHex(edwardsPub);
-  const _1n10 = BigInt(1);
-  return Fp.toBytes(Fp.create((_1n10 + y) * Fp.inv(_1n10 - y)));
-}
-function edwardsToMontgomeryPriv(edwardsPriv) {
-  const hashed = ed25519Defaults.hash(edwardsPriv.subarray(0, 32));
-  return ed25519Defaults.adjustScalarBytes(hashed).subarray(0, 32);
-}
-function map_to_curve_elligator2_curve25519(u) {
-  const ELL2_C4 = (Fp.ORDER - _5n2) / _8n3;
-  const ELL2_J = BigInt(486662);
-  let tv1 = Fp.sqr(u);
-  tv1 = Fp.mul(tv1, _2n7);
-  let xd = Fp.add(tv1, Fp.ONE);
-  let x1n = Fp.neg(ELL2_J);
-  let tv2 = Fp.sqr(xd);
-  let gxd = Fp.mul(tv2, xd);
-  let gx1 = Fp.mul(tv1, ELL2_J);
-  gx1 = Fp.mul(gx1, x1n);
-  gx1 = Fp.add(gx1, tv2);
-  gx1 = Fp.mul(gx1, x1n);
-  let tv3 = Fp.sqr(gxd);
-  tv2 = Fp.sqr(tv3);
-  tv3 = Fp.mul(tv3, gxd);
-  tv3 = Fp.mul(tv3, gx1);
-  tv2 = Fp.mul(tv2, tv3);
-  let y11 = Fp.pow(tv2, ELL2_C4);
-  y11 = Fp.mul(y11, tv3);
-  let y12 = Fp.mul(y11, ELL2_C3);
-  tv2 = Fp.sqr(y11);
-  tv2 = Fp.mul(tv2, gxd);
-  let e1 = Fp.eql(tv2, gx1);
-  let y1 = Fp.cmov(y12, y11, e1);
-  let x2n = Fp.mul(x1n, tv1);
-  let y21 = Fp.mul(y11, u);
-  y21 = Fp.mul(y21, ELL2_C2);
-  let y22 = Fp.mul(y21, ELL2_C3);
-  let gx2 = Fp.mul(gx1, tv1);
-  tv2 = Fp.sqr(y21);
-  tv2 = Fp.mul(tv2, gxd);
-  let e2 = Fp.eql(tv2, gx2);
-  let y2 = Fp.cmov(y22, y21, e2);
-  tv2 = Fp.sqr(y1);
-  tv2 = Fp.mul(tv2, gxd);
-  let e3 = Fp.eql(tv2, gx1);
-  let xn = Fp.cmov(x2n, x1n, e3);
-  let y = Fp.cmov(y2, y1, e3);
-  let e4 = Fp.isOdd(y);
-  y = Fp.cmov(y, Fp.neg(y), e3 !== e4);
-  return { xMn: xn, xMd: xd, yMn: y, yMd: _1n9 };
-}
-function map_to_curve_elligator2_edwards25519(u) {
-  const { xMn, xMd, yMn, yMd } = map_to_curve_elligator2_curve25519(u);
-  let xn = Fp.mul(xMn, yMd);
-  xn = Fp.mul(xn, ELL2_C1_EDWARDS);
-  let xd = Fp.mul(xMd, yMn);
-  let yn = Fp.sub(xMn, xMd);
-  let yd = Fp.add(xMn, xMd);
-  let tv1 = Fp.mul(xd, yd);
-  let e2 = Fp.eql(tv1, Fp.ZERO);
-  xn = Fp.cmov(xn, Fp.ZERO, e2);
-  xd = Fp.cmov(xd, Fp.ONE, e2);
-  yn = Fp.cmov(yn, Fp.ONE, e2);
-  yd = Fp.cmov(yd, Fp.ONE, e2);
-  const [xd_inv, yd_inv] = FpInvertBatch(Fp, [xd, yd], true);
-  return { x: Fp.mul(xn, xd_inv), y: Fp.mul(yn, yd_inv) };
-}
-function aristp(other) {
-  if (!(other instanceof RistPoint))
-    throw new Error("RistrettoPoint expected");
-}
-function calcElligatorRistrettoMap(r0) {
-  const { d } = ed25519.CURVE;
-  const P = ed25519.CURVE.Fp.ORDER;
-  const mod2 = ed25519.CURVE.Fp.create;
-  const r2 = mod2(SQRT_M1 * r0 * r0);
-  const Ns = mod2((r2 + _1n9) * ONE_MINUS_D_SQ);
-  let c = BigInt(-1);
-  const D = mod2((c - d * r2) * mod2(r2 + d));
-  let { isValid: Ns_D_is_sq, value: s2 } = uvRatio(Ns, D);
-  let s_ = mod2(s2 * r0);
-  if (!isNegativeLE(s_, P))
-    s_ = mod2(-s_);
-  if (!Ns_D_is_sq)
-    s2 = s_;
-  if (!Ns_D_is_sq)
-    c = r2;
-  const Nt = mod2(c * (r2 - _1n9) * D_MINUS_ONE_SQ - D);
-  const s22 = s2 * s2;
-  const W0 = mod2((s2 + s2) * D);
-  const W1 = mod2(Nt * SQRT_AD_MINUS_ONE);
-  const W2 = mod2(_1n9 - s22);
-  const W3 = mod2(_1n9 + s22);
-  return new ed25519.ExtendedPoint(mod2(W0 * W3), mod2(W2 * W1), mod2(W1 * W3), mod2(W0 * W2));
-}
-var ED25519_P, ED25519_SQRT_M1, _0n9, _1n9, _2n7, _3n3, _5n2, _8n3, ED25519_TORSION_SUBGROUP, Fp, ed25519Defaults, ed25519, ed25519ctx, ed25519ph, x25519, edwardsToMontgomery, ELL2_C1, ELL2_C2, ELL2_C3, ELL2_C1_EDWARDS, ed25519_hasher, hashToCurve2, encodeToCurve2, SQRT_M1, SQRT_AD_MINUS_ONE, INVSQRT_A_MINUS_D, ONE_MINUS_D_SQ, D_MINUS_ONE_SQ, invertSqrt, MAX_255B, bytes255ToNumberLE, RistPoint, RistrettoPoint, hashToRistretto255, hash_to_ristretto255;
-var init_ed25519 = __esm({
-  "node_modules/@noble/curves/esm/ed25519.js"() {
-    init_sha2();
-    init_utils2();
-    init_curve();
-    init_edwards();
-    init_hash_to_curve();
-    init_modular();
-    init_montgomery();
-    init_utils4();
-    ED25519_P = BigInt("57896044618658097711785492504343953926634992332820282019728792003956564819949");
-    ED25519_SQRT_M1 = /* @__PURE__ */ BigInt("19681161376707505956807079304988542015446066515923890162744021073123829784752");
-    _0n9 = BigInt(0);
-    _1n9 = BigInt(1);
-    _2n7 = BigInt(2);
-    _3n3 = BigInt(3);
-    _5n2 = BigInt(5);
-    _8n3 = BigInt(8);
-    ED25519_TORSION_SUBGROUP = [
-      "0100000000000000000000000000000000000000000000000000000000000000",
-      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
-      "0000000000000000000000000000000000000000000000000000000000000080",
-      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
-      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
-      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
-      "0000000000000000000000000000000000000000000000000000000000000000",
-      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa"
-    ];
-    Fp = /* @__PURE__ */ (() => Field(ED25519_P, void 0, true))();
-    ed25519Defaults = /* @__PURE__ */ (() => ({
-      // Removing Fp.create() will still work, and is 10% faster on sign
-      a: Fp.create(BigInt(-1)),
-      // d is -121665/121666 a.k.a. Fp.neg(121665 * Fp.inv(121666))
-      d: BigInt("37095705934669439343138083508754565189542113879843219016388785533085940283555"),
-      // Finite field 2n**255n - 19n
-      Fp,
-      // Subgroup order 2n**252n + 27742317777372353535851937790883648493n;
-      n: BigInt("7237005577332262213973186563042994240857116359379907606001950938285454250989"),
-      h: _8n3,
-      Gx: BigInt("15112221349535400772501151409588531511454012693041857206046113283949847762202"),
-      Gy: BigInt("46316835694926478169428394003475163141307993866256225615783033603165251855960"),
-      hash: sha512,
-      randomBytes,
-      adjustScalarBytes,
-      // dom2
-      // Ratio of u to v. Allows us to combine inversion and square root. Uses algo from RFC8032 5.1.3.
-      // Constant-time, u/√v
-      uvRatio
-    }))();
-    ed25519 = /* @__PURE__ */ (() => twistedEdwards(ed25519Defaults))();
-    ed25519ctx = /* @__PURE__ */ (() => twistedEdwards({
-      ...ed25519Defaults,
-      domain: ed25519_domain
-    }))();
-    ed25519ph = /* @__PURE__ */ (() => twistedEdwards(Object.assign({}, ed25519Defaults, {
-      domain: ed25519_domain,
-      prehash: sha512
-    })))();
-    x25519 = /* @__PURE__ */ (() => montgomery({
-      P: ED25519_P,
-      type: "x25519",
-      powPminus2: (x2) => {
-        const P = ED25519_P;
-        const { pow_p_5_8, b2 } = ed25519_pow_2_252_3(x2);
-        return mod(pow2(pow_p_5_8, _3n3, P) * b2, P);
-      },
-      adjustScalarBytes,
-      randomBytes
-    }))();
-    edwardsToMontgomery = edwardsToMontgomeryPub;
-    ELL2_C1 = /* @__PURE__ */ (() => (Fp.ORDER + _3n3) / _8n3)();
-    ELL2_C2 = /* @__PURE__ */ (() => Fp.pow(_2n7, ELL2_C1))();
-    ELL2_C3 = /* @__PURE__ */ (() => Fp.sqrt(Fp.neg(Fp.ONE)))();
-    ELL2_C1_EDWARDS = /* @__PURE__ */ (() => FpSqrtEven(Fp, Fp.neg(BigInt(486664))))();
-    ed25519_hasher = /* @__PURE__ */ (() => createHasher2(ed25519.ExtendedPoint, (scalars) => map_to_curve_elligator2_edwards25519(scalars[0]), {
-      DST: "edwards25519_XMD:SHA-512_ELL2_RO_",
-      encodeDST: "edwards25519_XMD:SHA-512_ELL2_NU_",
-      p: Fp.ORDER,
-      m: 1,
-      k: 128,
-      expand: "xmd",
-      hash: sha512
-    }))();
-    hashToCurve2 = /* @__PURE__ */ (() => ed25519_hasher.hashToCurve)();
-    encodeToCurve2 = /* @__PURE__ */ (() => ed25519_hasher.encodeToCurve)();
-    SQRT_M1 = ED25519_SQRT_M1;
-    SQRT_AD_MINUS_ONE = /* @__PURE__ */ BigInt("25063068953384623474111414158702152701244531502492656460079210482610430750235");
-    INVSQRT_A_MINUS_D = /* @__PURE__ */ BigInt("54469307008909316920995813868745141605393597292927456921205312896311721017578");
-    ONE_MINUS_D_SQ = /* @__PURE__ */ BigInt("1159843021668779879193775521855586647937357759715417654439879720876111806838");
-    D_MINUS_ONE_SQ = /* @__PURE__ */ BigInt("40440834346308536858101042469323190826248399146238708352240133220865137265952");
-    invertSqrt = (number2) => uvRatio(_1n9, number2);
-    MAX_255B = /* @__PURE__ */ BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
-    bytes255ToNumberLE = (bytes) => ed25519.CURVE.Fp.create(bytesToNumberLE(bytes) & MAX_255B);
-    RistPoint = class _RistPoint {
-      // Private property to discourage combining ExtendedPoint + RistrettoPoint
-      // Always use Ristretto encoding/decoding instead.
-      constructor(ep) {
-        this.ep = ep;
-      }
-      static fromAffine(ap) {
-        return new _RistPoint(ed25519.ExtendedPoint.fromAffine(ap));
-      }
-      /**
-       * Takes uniform output of 64-byte hash function like sha512 and converts it to `RistrettoPoint`.
-       * The hash-to-group operation applies Elligator twice and adds the results.
-       * **Note:** this is one-way map, there is no conversion from point to hash.
-       * Described in [RFC9380](https://www.rfc-editor.org/rfc/rfc9380#appendix-B) and on
-       * the [website](https://ristretto.group/formulas/elligator.html).
-       * @param hex 64-byte output of a hash function
-       */
-      static hashToCurve(hex) {
-        hex = ensureBytes("ristrettoHash", hex, 64);
-        const r1 = bytes255ToNumberLE(hex.slice(0, 32));
-        const R1 = calcElligatorRistrettoMap(r1);
-        const r2 = bytes255ToNumberLE(hex.slice(32, 64));
-        const R2 = calcElligatorRistrettoMap(r2);
-        return new _RistPoint(R1.add(R2));
-      }
-      /**
-       * Converts ristretto-encoded string to ristretto point.
-       * Described in [RFC9496](https://www.rfc-editor.org/rfc/rfc9496#name-decode).
-       * @param hex Ristretto-encoded 32 bytes. Not every 32-byte string is valid ristretto encoding
-       */
-      static fromHex(hex) {
-        hex = ensureBytes("ristrettoHex", hex, 32);
-        const { a, d } = ed25519.CURVE;
-        const P = ed25519.CURVE.Fp.ORDER;
-        const mod2 = ed25519.CURVE.Fp.create;
-        const emsg = "RistrettoPoint.fromHex: the hex is not valid encoding of RistrettoPoint";
-        const s2 = bytes255ToNumberLE(hex);
-        if (!equalBytes(numberToBytesLE(s2, 32), hex) || isNegativeLE(s2, P))
-          throw new Error(emsg);
-        const s22 = mod2(s2 * s2);
-        const u1 = mod2(_1n9 + a * s22);
-        const u2 = mod2(_1n9 - a * s22);
-        const u1_2 = mod2(u1 * u1);
-        const u2_2 = mod2(u2 * u2);
-        const v = mod2(a * d * u1_2 - u2_2);
-        const { isValid: isValid2, value: I } = invertSqrt(mod2(v * u2_2));
-        const Dx = mod2(I * u2);
-        const Dy = mod2(I * Dx * v);
-        let x2 = mod2((s2 + s2) * Dx);
-        if (isNegativeLE(x2, P))
-          x2 = mod2(-x2);
-        const y = mod2(u1 * Dy);
-        const t2 = mod2(x2 * y);
-        if (!isValid2 || isNegativeLE(t2, P) || y === _0n9)
-          throw new Error(emsg);
-        return new _RistPoint(new ed25519.ExtendedPoint(x2, y, _1n9, t2));
-      }
-      static msm(points, scalars) {
-        const Fn = Field(ed25519.CURVE.n, ed25519.CURVE.nBitLength);
-        return pippenger(_RistPoint, Fn, points, scalars);
-      }
-      /**
-       * Encodes ristretto point to Uint8Array.
-       * Described in [RFC9496](https://www.rfc-editor.org/rfc/rfc9496#name-encode).
-       */
-      toRawBytes() {
-        let { ex: x2, ey: y, ez: z, et: t2 } = this.ep;
-        const P = ed25519.CURVE.Fp.ORDER;
-        const mod2 = ed25519.CURVE.Fp.create;
-        const u1 = mod2(mod2(z + y) * mod2(z - y));
-        const u2 = mod2(x2 * y);
-        const u2sq = mod2(u2 * u2);
-        const { value: invsqrt } = invertSqrt(mod2(u1 * u2sq));
-        const D1 = mod2(invsqrt * u1);
-        const D2 = mod2(invsqrt * u2);
-        const zInv = mod2(D1 * D2 * t2);
-        let D;
-        if (isNegativeLE(t2 * zInv, P)) {
-          let _x = mod2(y * SQRT_M1);
-          let _y = mod2(x2 * SQRT_M1);
-          x2 = _x;
-          y = _y;
-          D = mod2(D1 * INVSQRT_A_MINUS_D);
-        } else {
-          D = D2;
-        }
-        if (isNegativeLE(x2 * zInv, P))
-          y = mod2(-y);
-        let s2 = mod2((z - y) * D);
-        if (isNegativeLE(s2, P))
-          s2 = mod2(-s2);
-        return numberToBytesLE(s2, 32);
-      }
-      toHex() {
-        return bytesToHex2(this.toRawBytes());
-      }
-      toString() {
-        return this.toHex();
-      }
-      /**
-       * Compares two Ristretto points.
-       * Described in [RFC9496](https://www.rfc-editor.org/rfc/rfc9496#name-equals).
-       */
-      equals(other) {
-        aristp(other);
-        const { ex: X1, ey: Y1 } = this.ep;
-        const { ex: X2, ey: Y2 } = other.ep;
-        const mod2 = ed25519.CURVE.Fp.create;
-        const one = mod2(X1 * Y2) === mod2(Y1 * X2);
-        const two = mod2(Y1 * Y2) === mod2(X1 * X2);
-        return one || two;
-      }
-      add(other) {
-        aristp(other);
-        return new _RistPoint(this.ep.add(other.ep));
-      }
-      subtract(other) {
-        aristp(other);
-        return new _RistPoint(this.ep.subtract(other.ep));
-      }
-      multiply(scalar) {
-        return new _RistPoint(this.ep.multiply(scalar));
-      }
-      multiplyUnsafe(scalar) {
-        return new _RistPoint(this.ep.multiplyUnsafe(scalar));
-      }
-      double() {
-        return new _RistPoint(this.ep.double());
-      }
-      negate() {
-        return new _RistPoint(this.ep.negate());
-      }
-    };
-    RistrettoPoint = /* @__PURE__ */ (() => {
-      if (!RistPoint.BASE)
-        RistPoint.BASE = new RistPoint(ed25519.ExtendedPoint.BASE);
-      if (!RistPoint.ZERO)
-        RistPoint.ZERO = new RistPoint(ed25519.ExtendedPoint.ZERO);
-      return RistPoint;
-    })();
-    hashToRistretto255 = (msg, options) => {
-      const d = options.DST;
-      const DST = typeof d === "string" ? utf8ToBytes(d) : d;
-      const uniform_bytes = expand_message_xmd(msg, DST, 64, sha512);
-      const P = RistPoint.hashToCurve(uniform_bytes);
-      return P;
-    };
-    hash_to_ristretto255 = hashToRistretto255;
   }
 });
 
@@ -82128,12 +82167,689 @@ var Web3WalletAuthService = class {
   }
 };
 
+// src/features/license/licenseRoutes.ts
+init_request();
+
+// src/features/license/repositories/licenseRepository.ts
+var LICENSE_METADATA_KEYS = [
+  "byos_pro_license",
+  "byos_pro_code",
+  "byos_pro_domain"
+];
+var LicenseRepository = class {
+  db;
+  constructor(dbClient) {
+    this.db = dbClient;
+  }
+  /**
+   * 读取元数据表通用方法
+   */
+  async getMetadata(key) {
+    if (!this.db) return null;
+    try {
+      const result = await this.db.select().from(schemaMetadata4).where(eq(schemaMetadata4.key, key)).limit(1);
+      return result[0]?.value || null;
+    } catch (e2) {
+      console.error(`[LicenseRepository] Failed to read metadata "${key}":`, e2);
+      return null;
+    }
+  }
+  /**
+   * 写入元数据表通用方法（按行存在性判断更新/插入，写入失败必须向上抛错避免假成功）
+   */
+  async setMetadata(key, value) {
+    if (!this.db) {
+      throw new Error("Database client is not initialized");
+    }
+    const existingRows = await this.db.select().from(schemaMetadata4).where(eq(schemaMetadata4.key, key)).limit(1);
+    if (existingRows.length > 0) {
+      await this.db.update(schemaMetadata4).set({ value }).where(eq(schemaMetadata4.key, key));
+    } else {
+      await this.db.insert(schemaMetadata4).values({ key, value });
+    }
+  }
+  /**
+   * 获取存储的数字签名 License Token
+   */
+  async getLicenseToken() {
+    return await this.getMetadata("byos_pro_license");
+  }
+  /**
+   * 保存数字签名 License Token
+   */
+  async setLicenseToken(token) {
+    await this.setMetadata("byos_pro_license", token);
+  }
+  /**
+   * 获取绑定的授权码
+   */
+  async getLicenseCode() {
+    return await this.getMetadata("byos_pro_code");
+  }
+  /**
+   * 保存授权码
+   */
+  async setLicenseCode(code) {
+    await this.setMetadata("byos_pro_code", code);
+  }
+  /**
+   * 获取绑定的域名
+   */
+  async getBoundDomain() {
+    return await this.getMetadata("byos_pro_domain");
+  }
+  /**
+   * 保存绑定的域名
+   */
+  async setBoundDomain(domain) {
+    await this.setMetadata("byos_pro_domain", domain);
+  }
+  /**
+   * 物理删除当前实例的 License 元数据，避免遗留空字符串行导致后续主键冲突
+   */
+  async clearLicense() {
+    if (!this.db) {
+      throw new Error("Database client is not initialized");
+    }
+    await this.db.delete(schemaMetadata4).where(inArray(schemaMetadata4.key, [...LICENSE_METADATA_KEYS]));
+  }
+};
+
+// src/features/license/config/byosFeatures.ts
+var BYOS_FEATURES_CONFIG = {
+  pairing_mobile: {
+    key: "pairing_mobile",
+    isProRequired: true,
+    nameKey: "features.pairing_mobile.name",
+    descKey: "features.pairing_mobile.desc"
+  },
+  pairing_extension: {
+    key: "pairing_extension",
+    isProRequired: true,
+    nameKey: "features.pairing_extension.name",
+    descKey: "features.pairing_extension.desc"
+  },
+  vault_core: {
+    key: "vault_core",
+    isProRequired: false,
+    nameKey: "features.vault_core.name",
+    descKey: "features.vault_core.desc"
+  }
+};
+var isFeatureProRequired = (key) => {
+  const config = BYOS_FEATURES_CONFIG[key];
+  if (!config) {
+    return true;
+  }
+  return config.isProRequired;
+};
+
+// src/shared/utils/health.ts
+var normalizeDomain = (domain) => {
+  let d = domain.trim().toLowerCase().replace(/^https?:\/\//, "").split(":")[0].split("/")[0].replace(/\/+$/, "");
+  if (d === "127.0.0.1" || d === "192.168.100.100") return "localhost";
+  return d;
+};
+var validateLicense = async (license2, currentHost) => {
+  if (!license2) {
+    console.error("\u{1F6D1} [validateLicense]: license_missing");
+    return { success: false, message: "license_missing" };
+  }
+  try {
+    const clean2 = license2.replace(/[^a-zA-Z0-9+/=]/g, "");
+    const decoded = atob(clean2);
+    const parts = decoded.split("|");
+    let domain;
+    let expiry;
+    let signatureBase64;
+    let dataToSign;
+    if (parts.length >= 5) {
+      const product = parts[0];
+      domain = parts[1];
+      const tier = parts[2];
+      expiry = parts[3];
+      signatureBase64 = parts[parts.length - 1];
+      if (product !== "nodeauth") {
+        console.error(`\u{1F6D1} [validateLicense]: product mismatch! expected 'nodeauth', got '${product}'`);
+        return { success: false, message: "license_product_mismatch" };
+      }
+      dataToSign = `${product}|${domain}|${tier}|${expiry}`;
+    } else if (parts.length === 4) {
+      domain = parts[0];
+      const tier = parts[1];
+      expiry = parts[2];
+      signatureBase64 = parts[3];
+      dataToSign = `${domain}|${tier}|${expiry}`;
+    } else if (parts.length === 3) {
+      domain = parts[0];
+      expiry = parts[1];
+      signatureBase64 = parts[2];
+      dataToSign = `${domain}|${expiry}`;
+    } else {
+      console.error(`\u{1F6D1} [validateLicense]: invalid parts count = ${parts.length}, decoded sample = ${decoded.substring(0, 30)}...`);
+      return { success: false, message: "license_invalid_format" };
+    }
+    const normDomain = normalizeDomain(domain);
+    const normHost = normalizeDomain(currentHost);
+    if (normDomain !== normHost) {
+      console.error("\u{1F6D1} [validateLicense]: domain mismatch!");
+      return { success: false, message: "license_domain_mismatch" };
+    }
+    if (Date.now() > parseInt(expiry)) {
+      console.error(`\u{1F6D1} [validateLicense]: license expired! expiry=${expiry}, now=${Date.now()}`);
+      return { success: false, message: "license_expired" };
+    }
+    if (!signatureBase64 || signatureBase64.length < 32) {
+      console.error(`\u{1F6D1} [validateLicense]: invalid signature base64 length=${signatureBase64?.length}`);
+      return { success: false, message: "license_invalid_signature" };
+    }
+    const PUBLIC_KEY_HEX = "7c3dfb50523e20b2d7df136631f1a46d5b21cf4fde0824bd6dcdfbdd00ea0a8c";
+    const sigBytes = Uint8Array.from(atob(signatureBase64), (c) => c.charCodeAt(0));
+    const dataBytes = new TextEncoder().encode(dataToSign);
+    try {
+      const publicKey = await crypto.subtle.importKey(
+        "raw",
+        new Uint8Array(PUBLIC_KEY_HEX.match(/.{1,2}/g).map((b) => parseInt(b, 16))),
+        { name: "Ed25519", namedCurve: "Ed25519" },
+        false,
+        ["verify"]
+      );
+      const isValid2 = await crypto.subtle.verify("Ed25519", publicKey, sigBytes, dataBytes);
+      if (!isValid2) console.error("\u{1F6D1} [validateLicense]: crypto.subtle.verify returned false");
+      return isValid2 ? { success: true } : { success: false, message: "license_invalid_signature (native verify false)" };
+    } catch (cryptoError) {
+      console.log("\u2139\uFE0F [validateLicense]: crypto.subtle fallback -> @noble/curves lazy load due to:", cryptoError?.message || cryptoError);
+      try {
+        const { ed25519: ed255192 } = await Promise.resolve().then(() => (init_ed25519(), ed25519_exports));
+        const isValidFallback = ed255192.verify(sigBytes, dataBytes, PUBLIC_KEY_HEX);
+        if (!isValidFallback) console.error("\u{1F6D1} [validateLicense]: ed25519.verify fallback returned false");
+        return isValidFallback ? { success: true } : { success: false, message: "license_invalid_signature (noble verify false)" };
+      } catch (lazyLoadError) {
+        const errDetail = lazyLoadError?.stack || lazyLoadError?.message || String(lazyLoadError);
+        console.error("\u{1F6D1} [validateLicense Lazy Load Fallback Error]:", errDetail);
+        return { success: false, message: "license_invalid_signature" };
+      }
+    }
+  } catch (e2) {
+    const errDetail = e2?.stack || e2?.message || String(e2);
+    console.error("\u{1F6D1} [validateLicense Outer Format/Decode Error]:", errDetail);
+    return { success: false, message: "license_invalid_format" };
+  }
+};
+var runHealthCheck = async (env, requestUrl, options = {}) => {
+  const issues = [];
+  const passedChecks = [];
+  const includeOptionalChecks = options.includeOptionalChecks !== false;
+  if (includeOptionalChecks) {
+    const license2 = env.NODEAUTH_LICENSE || "";
+    if (license2) {
+      let host2 = env.OAUTH_TELEGRAM_BOT_DOMAIN || "localhost";
+      if (requestUrl) {
+        try {
+          host2 = new URL(requestUrl).hostname;
+        } catch (e2) {
+        }
+      }
+      const licenseResult = await validateLicense(license2, host2);
+      if (licenseResult.success) {
+        passedChecks.push("license_passed");
+      } else {
+        console.warn(`\u26A0\uFE0F [runHealthCheck] NODEAUTH_LICENSE check did not pass: ${licenseResult.message}`);
+      }
+    } else {
+      passedChecks.push("license_free_community");
+    }
+  }
+  const encKey = env.ENCRYPTION_KEY || "";
+  if (!encKey || encKey.length < 32) {
+    issues.push({
+      field: "ENCRYPTION_KEY",
+      level: "critical",
+      message: "encryption_key_too_short",
+      suggestion: "encryption_key_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("encryption_key_passed");
+  }
+  const jwtSecret = env.JWT_SECRET || "";
+  if (!jwtSecret || jwtSecret.length < 32) {
+    issues.push({
+      field: "JWT_SECRET",
+      level: "critical",
+      message: "jwt_secret_too_short",
+      suggestion: "jwt_secret_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("jwt_secret_passed");
+  }
+  if (String(env.OAUTH_ALLOW_ALL).toLowerCase() === "true" || env.OAUTH_ALLOW_ALL === "1") {
+    issues.push({
+      field: "OAUTH_ALLOW_ALL",
+      level: "critical",
+      message: "oauth_allow_all_enabled",
+      suggestion: "oauth_allow_all_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("oauth_allow_all_passed");
+  }
+  const allowedUsers = env.OAUTH_ALLOWED_USERS || "";
+  if (!allowedUsers || allowedUsers.trim().length === 0) {
+    issues.push({
+      field: "OAUTH_ALLOWED_USERS",
+      level: "error",
+      message: "allowed_users_empty",
+      suggestion: "allowed_users_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("allowed_users_passed");
+  }
+  let hasAtLeastOneProvider = false;
+  const providerStatus = {
+    github: "none",
+    telegram: "none",
+    google: "none",
+    nodeloc: "none",
+    gitee: "none",
+    cloudflare: "none"
+  };
+  if (env.OAUTH_GITHUB_CLIENT_ID || env.OAUTH_GITHUB_CLIENT_SECRET || env.OAUTH_GITHUB_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_GITHUB_CLIENT_ID) missing.push("OAUTH_GITHUB_CLIENT_ID");
+    if (!env.OAUTH_GITHUB_CLIENT_SECRET) missing.push("OAUTH_GITHUB_CLIENT_SECRET");
+    if (!env.OAUTH_GITHUB_REDIRECT_URI) missing.push("OAUTH_GITHUB_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.github = "missing";
+      issues.push({
+        field: "OAUTH_GITHUB",
+        level: "error",
+        message: "github_config_incomplete",
+        suggestion: "github_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.github = "passed";
+    }
+  }
+  if (env.OAUTH_TELEGRAM_BOT_NAME || env.OAUTH_TELEGRAM_BOT_TOKEN || env.OAUTH_TELEGRAM_WEBHOOK_SECRET) {
+    const missing = [];
+    if (!env.OAUTH_TELEGRAM_BOT_NAME) missing.push("OAUTH_TELEGRAM_BOT_NAME");
+    if (!env.OAUTH_TELEGRAM_BOT_TOKEN) missing.push("OAUTH_TELEGRAM_BOT_TOKEN");
+    if (!env.OAUTH_TELEGRAM_WEBHOOK_SECRET) missing.push("OAUTH_TELEGRAM_WEBHOOK_SECRET");
+    if (missing.length > 0) {
+      providerStatus.telegram = "missing";
+      issues.push({
+        field: "OAUTH_TELEGRAM",
+        level: "error",
+        message: "telegram_config_incomplete",
+        suggestion: "telegram_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.telegram = "passed";
+    }
+  }
+  if (env.OAUTH_GOOGLE_CLIENT_ID || env.OAUTH_GOOGLE_CLIENT_SECRET || env.OAUTH_GOOGLE_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_GOOGLE_CLIENT_ID) missing.push("OAUTH_GOOGLE_CLIENT_ID");
+    if (!env.OAUTH_GOOGLE_CLIENT_SECRET) missing.push("OAUTH_GOOGLE_CLIENT_SECRET");
+    if (!env.OAUTH_GOOGLE_REDIRECT_URI) missing.push("OAUTH_GOOGLE_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.google = "missing";
+      issues.push({
+        field: "OAUTH_GOOGLE",
+        level: "error",
+        message: "google_config_incomplete",
+        suggestion: "google_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.google = "passed";
+    }
+  }
+  if (env.OAUTH_NODELOC_CLIENT_ID || env.OAUTH_NODELOC_CLIENT_SECRET || env.OAUTH_NODELOC_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_NODELOC_CLIENT_ID) missing.push("OAUTH_NODELOC_CLIENT_ID");
+    if (!env.OAUTH_NODELOC_CLIENT_SECRET) missing.push("OAUTH_NODELOC_CLIENT_SECRET");
+    if (!env.OAUTH_NODELOC_REDIRECT_URI) missing.push("OAUTH_NODELOC_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.nodeloc = "missing";
+      issues.push({
+        field: "OAUTH_NODELOC",
+        level: "error",
+        message: "nodeloc_config_incomplete",
+        suggestion: "nodeloc_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.nodeloc = "passed";
+    }
+  }
+  if (env.OAUTH_GITEE_CLIENT_ID || env.OAUTH_GITEE_CLIENT_SECRET || env.OAUTH_GITEE_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_GITEE_CLIENT_ID) missing.push("OAUTH_GITEE_CLIENT_ID");
+    if (!env.OAUTH_GITEE_CLIENT_SECRET) missing.push("OAUTH_GITEE_CLIENT_SECRET");
+    if (!env.OAUTH_GITEE_REDIRECT_URI) missing.push("OAUTH_GITEE_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.gitee = "missing";
+      issues.push({
+        field: "OAUTH_GITEE",
+        level: "error",
+        message: "gitee_config_incomplete",
+        suggestion: "gitee_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.gitee = "passed";
+    }
+  }
+  if (env.OAUTH_CLOUDFLARE_CLIENT_ID || env.OAUTH_CLOUDFLARE_CLIENT_SECRET || env.OAUTH_CLOUDFLARE_ORG_DOMAIN || env.OAUTH_CLOUDFLARE_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_CLOUDFLARE_CLIENT_ID) missing.push("OAUTH_CLOUDFLARE_CLIENT_ID");
+    if (!env.OAUTH_CLOUDFLARE_CLIENT_SECRET) missing.push("OAUTH_CLOUDFLARE_CLIENT_SECRET");
+    if (!env.OAUTH_CLOUDFLARE_ORG_DOMAIN) missing.push("OAUTH_CLOUDFLARE_ORG_DOMAIN");
+    if (!env.OAUTH_CLOUDFLARE_REDIRECT_URI) missing.push("OAUTH_CLOUDFLARE_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.cloudflare = "missing";
+      issues.push({
+        field: "OAUTH_CLOUDFLARE",
+        level: "error",
+        message: "cloudflare_config_incomplete",
+        suggestion: "cloudflare_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.cloudflare = "passed";
+    }
+  }
+  if (!hasAtLeastOneProvider) {
+    issues.push({
+      field: "NO_OAUTH_PROVIDER",
+      level: "error",
+      message: "no_provider_configured",
+      suggestion: "no_provider_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("oauth_provider_configured");
+  }
+  return {
+    passed: issues.length === 0,
+    status: issues.length === 0 ? "pass" : "fail",
+    issues,
+    passedChecks
+  };
+};
+
+// src/features/license/services/licenseGate.ts
+var LicenseGate = class {
+  /**
+   * 解析并校验当前节点的有效 License：
+   * 1. 优先校验 DB 持久化凭据；
+   * 2. 若 DB 无凭据或 DB 凭据已过期/失效，自动回退校验环境变量 NODEAUTH_LICENSE，保障老用户平滑体验。
+   */
+  static async resolveValidLicense(env = {}, host2 = "localhost", db) {
+    const dbClient = db || env?.DB;
+    const repo = new LicenseRepository(dbClient);
+    const dbToken = await repo.getLicenseToken();
+    if (dbToken) {
+      const dbResult = await validateLicense(dbToken, host2);
+      if (dbResult.success) {
+        return { isPro: true, token: dbToken, source: "db" };
+      }
+    }
+    const envToken = env?.NODEAUTH_LICENSE;
+    if (envToken && envToken !== dbToken) {
+      const envResult = await validateLicense(envToken, host2);
+      if (envResult.success) {
+        return { isPro: true, token: envToken, source: "env" };
+      }
+    }
+    return { isPro: false, token: null, source: null };
+  }
+  /**
+   * 单一真理源权限判断
+   */
+  static async isAllowed(featureKey, env = {}, host2 = "localhost", db) {
+    if (!isFeatureProRequired(featureKey)) {
+      return true;
+    }
+    const resolved = await this.resolveValidLicense(env, host2, db);
+    return resolved.isPro;
+  }
+};
+
+// src/features/license/services/licenseService.ts
+function maskLicenseCode(rawCode) {
+  const trimmed = rawCode.trim();
+  if (!trimmed) return "****";
+  const parts = trimmed.split("-").filter(Boolean);
+  if (parts.length >= 3) {
+    const prefix2 = parts[0];
+    const suffix = parts[parts.length - 1];
+    const maskedMiddle = parts.slice(1, -1).map(() => "****");
+    return [prefix2, ...maskedMiddle, suffix].join("-");
+  }
+  if (trimmed.length > 8) {
+    return `${trimmed.substring(0, 2)}****${trimmed.substring(trimmed.length - 4)}`;
+  }
+  return "****";
+}
+var LicenseService = class {
+  db;
+  repo;
+  env;
+  constructor(dbClient, env = {}) {
+    this.db = dbClient;
+    this.repo = new LicenseRepository(dbClient);
+    this.env = env;
+  }
+  /**
+   * 获取当前 BYOS 实例的授权状态
+   * 严格依据实际生效来源 (db / env / null) 返回脱敏码与绑定域名，避免 DB 残留失效旧码干扰 env 回退态或未激活态
+   */
+  async getStatus(host2 = "localhost") {
+    const { isPro, source } = await LicenseGate.resolveValidLicense(this.env, host2, this.db);
+    if (!isPro || !source) {
+      return {
+        isPro: false,
+        licenseCodeMasked: null,
+        domain: null
+      };
+    }
+    if (source === "env") {
+      return {
+        isPro: true,
+        licenseCodeMasked: "ENV_CONFIGURED",
+        domain: host2
+      };
+    }
+    const rawCode = await this.repo.getLicenseCode();
+    const boundDomain = await this.repo.getBoundDomain();
+    return {
+      isPro: true,
+      licenseCodeMasked: rawCode ? maskLicenseCode(rawCode) : "****",
+      domain: boundDomain || host2
+    };
+  }
+  /**
+   * 向 NextMatrix 授权中心申请域名签发凭据并持久化激活
+   * 安全防线：绑定域名严格由服务端真实请求 host 决定，拒绝信任客户端传入的 domain
+   */
+  async activate(code, host2 = "localhost") {
+    const defaultServer = this.env?.ENVIRONMENT === "development" ? "https://license-dev.nextmatrix.app" : "https://license.nextmatrix.app";
+    const licenseServer = this.env?.LICENSE_SERVER_URL || defaultServer;
+    const normDomain = host2.trim().toLowerCase();
+    const trimmedCode = code.trim();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15e3);
+    try {
+      const res = await fetch(`${licenseServer}/api/issue`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-product": "nodeauth"
+        },
+        body: JSON.stringify({
+          code: trimmedCode,
+          domain: normDomain
+        }),
+        signal: controller.signal
+      });
+      const text4 = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text4);
+      } catch {
+        return {
+          success: false,
+          error: "LICENSE_SERVER_INVALID_RESPONSE",
+          message: `License server (${licenseServer}) returned invalid non-JSON response (HTTP ${res.status})`
+        };
+      }
+      const token = data?.data?.license || data?.license;
+      if (!res.ok || !data.success || !token) {
+        return {
+          success: false,
+          error: data?.data?.action || data?.error || "LICENSE_ACTIVATION_FAILED",
+          message: data?.message || data?.error || "Failed to issue license from NextMatrix server"
+        };
+      }
+      const val = await validateLicense(token, normDomain);
+      if (!val.success) {
+        return {
+          success: false,
+          error: "INVALID_ISSUED_LICENSE",
+          message: val.message || "The issued license token failed local signature verification"
+        };
+      }
+      await this.repo.setLicenseToken(token);
+      await this.repo.setLicenseCode(trimmedCode);
+      await this.repo.setBoundDomain(normDomain);
+      return {
+        success: true,
+        isPro: true
+      };
+    } catch (e2) {
+      const isTimeout = e2?.name === "AbortError";
+      return {
+        success: false,
+        error: "NETWORK_OR_SERVER_ERROR",
+        message: isTimeout ? "Request to NextMatrix License Server timed out" : e2?.message || "Error communicating with NextMatrix License Server"
+      };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+  /**
+   * 清理/停用授权
+   */
+  async deactivate() {
+    await this.repo.clearLicense();
+    return { success: true };
+  }
+};
+
+// src/features/license/licenseRoutes.ts
+var license = new Hono3();
+license.use("/*", authMiddleware);
+var getService = (c) => new LicenseService(c.env?.DB, c.env);
+license.get("/status", async (c) => {
+  const service = getService(c);
+  const host2 = getRequestHost(c);
+  const status = await service.getStatus(host2);
+  return c.json(status);
+});
+license.post("/activate", rateLimit({
+  windowMs: 60 * 1e3,
+  max: 5
+}), async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const { code } = body;
+  if (!code || typeof code !== "string" || !code.trim()) {
+    return c.json({ success: false, error: "INVALID_CODE", message: "License code is required" }, 400);
+  }
+  const service = getService(c);
+  const host2 = getRequestHost(c);
+  const result = await service.activate(code, host2);
+  if (!result.success) {
+    const statusCode = result.error === "NETWORK_OR_SERVER_ERROR" || result.error === "LICENSE_SERVER_INVALID_RESPONSE" ? 502 : 403;
+    return c.json(result, statusCode);
+  }
+  return c.json(result);
+});
+license.post("/deactivate", rateLimit({
+  windowMs: 60 * 1e3,
+  max: 5
+}), async (c) => {
+  const service = getService(c);
+  const result = await service.deactivate();
+  return c.json(result);
+});
+var licenseRoutes_default = license;
+
+// src/features/license/middleware/proGateMiddleware.ts
+init_request();
+var proGateMiddleware = (featureKey) => {
+  return async (c, next) => {
+    const host2 = getRequestHost(c);
+    const isAllowed = await LicenseGate.isAllowed(featureKey, c.env, host2, c.env?.DB);
+    if (!isAllowed) {
+      return c.json({
+        code: 403,
+        success: false,
+        error: "PRO_REQUIRED",
+        message: "feature_pro_required",
+        feature: featureKey
+      }, 403);
+    }
+    await next();
+  };
+};
+
 // src/features/auth/authRoutes.ts
 init_logger();
 init_request();
 var auth = new Hono3();
 var isSecureContext = (c) => c.env.ENVIRONMENT !== "development";
-var getService = (c) => new AuthService(c.env);
+var getService2 = (c) => new AuthService(c.env);
 var getWebAuthnService = (c) => new WebAuthnService(c.env, getRealRequestUrl(c), c.req.header());
 var getWeb3WalletAuthService = (c) => new Web3WalletAuthService(c.env);
 var getSessionService = (c) => new SessionService(c.env);
@@ -82168,7 +82884,7 @@ auth.get("/providers", async (c) => {
 });
 auth.get("/authorize/:provider", async (c) => {
   const providerName = c.req.param("provider");
-  const service = getService(c);
+  const service = getService2(c);
   const authData = await service.generateAuthorizeUrl(providerName);
   const stateCookieName = `oauth_state_${providerName}`;
   setCookie(c, stateCookieName, authData.state, {
@@ -82200,10 +82916,10 @@ auth.post("/callback/:provider", rateLimit({
     throw new AppError("oauth_state_invalid", 403);
   }
   deleteCookie(c, stateCookieName, { path: "/", secure: isSecureContext(c), sameSite: "Lax" });
-  const service = getService(c);
+  const service = getService2(c);
   const clientIp = getClientIp(c);
   const userAgent = c.req.header("User-Agent") || "Unknown Device";
-  const { token, userInfo, deviceKey, needsEmergency, encryptionKey, license } = await service.handleOAuthCallback(providerName, body, clientIp, userAgent, body.deviceId);
+  const { token, userInfo, deviceKey, needsEmergency, encryptionKey, license: license2 } = await service.handleOAuthCallback(providerName, body, clientIp, userAgent, body.deviceId);
   setCookie(c, "auth_token", token, {
     httpOnly: true,
     secure: isSecureContext(c),
@@ -82233,7 +82949,7 @@ auth.post("/callback/:provider", rateLimit({
     deviceKey: finalDeviceKey,
     needsEmergency,
     encryptionKey,
-    license
+    license: license2
   });
 });
 auth.post("/logout", (c) => {
@@ -82254,7 +82970,7 @@ auth.get("/me", authMiddleware, async (c) => {
   const repository = new EmergencyRepository(c.env.DB);
   const isEmergencyConfirmed = await repository.isEmergencyConfirmed();
   const encryptionKey = !isEmergencyConfirmed ? c.env.ENCRYPTION_KEY : void 0;
-  const license = !isEmergencyConfirmed ? c.env.NODEAUTH_LICENSE : void 0;
+  const license2 = !isEmergencyConfirmed ? c.env.NODEAUTH_LICENSE : void 0;
   const { generateAllDeviceKeys: generateAllDeviceKeys2, encryptWithRSAPublicKey: encryptWithRSAPublicKey2 } = await Promise.resolve().then(() => (init_crypto(), crypto_exports));
   const deviceKey = await generateAllDeviceKeys2(c.env.OAUTH_ALLOWED_USERS, c.env.JWT_SECRET || "");
   const publicKey = c.req.header("X-Public-Key");
@@ -82270,7 +82986,7 @@ auth.get("/me", authMiddleware, async (c) => {
     deviceKey: finalDeviceKey,
     needsEmergency: !isEmergencyConfirmed,
     encryptionKey,
-    license
+    license: license2
   });
 });
 auth.get("/webauthn/register/options", authMiddleware, async (c) => {
@@ -82490,7 +83206,7 @@ auth.delete("/sessions/:id", authMiddleware, async (c) => {
   await service.deleteSession(user.email || user.id, targetSessionId || "", currentSessionId);
   return new Response(null, { status: 204 });
 });
-auth.post("/extension-session", authMiddleware, rateLimit({
+auth.post("/extension-session", authMiddleware, proGateMiddleware("pairing_extension"), rateLimit({
   windowMs: 60 * 1e3,
   // 1分钟内限制触发
   max: 5
@@ -82531,7 +83247,7 @@ auth.post("/extension-session", authMiddleware, rateLimit({
     token
   });
 });
-auth.post("/pair-intent", authMiddleware, rateLimit({
+auth.post("/pair-intent", authMiddleware, proGateMiddleware("pairing_mobile"), rateLimit({
   windowMs: 60 * 1e3,
   // 1分钟内限制触发
   max: 5
@@ -82579,7 +83295,7 @@ auth.get("/pair-status", authMiddleware, async (c) => {
 auth.post("/pair-confirm", rateLimit({
   windowMs: 60 * 1e3,
   max: 10
-}), async (c) => {
+}), proGateMiddleware("pairing_mobile"), async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const ticketId = body?.ticketId;
   let deviceId = body?.deviceId;
@@ -84155,7 +84871,7 @@ var ByosSyncService = class {
 
 // src/features/vault/vaultRoutes.ts
 var vault5 = new Hono3();
-var getService2 = (c) => {
+var getService3 = (c) => {
   const repo = new VaultRepository(c.env.DB);
   return new VaultService(c.env, repo);
 };
@@ -84174,7 +84890,7 @@ vault5.get("/", async (c) => {
   const search = c.req.query("search") || "";
   const category = c.req.query("category") || "";
   const user = c.get("user");
-  const service = getService2(c);
+  const service = getService3(c);
   const result = await service.getAccountsPaginated(user.email || user.id, page, limit, search, category);
   return c.json({
     success: true,
@@ -84195,7 +84911,7 @@ vault5.post("/reorder", async (c) => {
   if (!Array.isArray(ids)) {
     return c.json({ success: false, error: "ids must be an array" }, 400);
   }
-  const service = getService2(c);
+  const service = getService3(c);
   await service.reorderAccounts(ids);
   return c.json({ success: true });
 });
@@ -84205,7 +84921,7 @@ vault5.patch("/:id/sort-order", async (c) => {
   if (typeof sortOrder !== "number") {
     return c.json({ success: false, error: "sortOrder must be a number" }, 400);
   }
-  const service = getService2(c);
+  const service = getService3(c);
   await service.moveSingleItem(id, sortOrder);
   return c.json({ success: true });
 });
@@ -84246,7 +84962,7 @@ vault5.delete("/trash_empty", async (c) => {
 vault5.post("/", async (c) => {
   const user = c.get("user");
   const data = await c.req.json();
-  const service = getService2(c);
+  const service = getService3(c);
   const item = await service.createAccount(user.email || user.id, data);
   return c.json({ success: true, item });
 });
@@ -84254,20 +84970,20 @@ vault5.put("/:id", async (c) => {
   const id = c.req.param("id");
   const data = await c.req.json();
   const user = c.get("user");
-  const service = getService2(c);
+  const service = getService3(c);
   const item = await service.updateAccount(user.email || user.id, id, data);
   return c.json({ success: true, item });
 });
 vault5.delete("/:id", async (c) => {
   const id = c.req.param("id");
-  const service = getService2(c);
+  const service = getService3(c);
   await service.deleteAccount(id);
   return c.json({ success: true, message: "Deleted successfully" });
 });
 vault5.patch("/:id/increment", async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json().catch(() => ({}));
-  const service = getService2(c);
+  const service = getService3(c);
   try {
     const result = await service.incrementCounter(id, body.updatedAt);
     return c.json({ success: true, ...result });
@@ -84280,7 +84996,7 @@ vault5.post("/batch-delete", async (c) => {
   if (!Array.isArray(ids) || ids.length === 0) {
     return c.json({ success: false, error: "ids must be a non-empty array" }, 400);
   }
-  const service = getService2(c);
+  const service = getService3(c);
   const result = await service.batchDeleteAccounts(ids);
   return c.json({ success: true, count: result.count });
 });
@@ -84289,7 +85005,7 @@ vault5.post("/import", rateLimit({
   max: 5
 }), async (c) => {
   const user = c.get("user");
-  const service = getService2(c);
+  const service = getService3(c);
   const { content, type, password } = await c.req.json();
   try {
     const result = await service.importAccounts(user.email || user.id, type, content, password);
@@ -84309,7 +85025,7 @@ vault5.post("/import/blizzard-net", rateLimit({
   if (!serial3 || !restoreCode) {
     return c.json({ success: false, error: "serial_and_restore_code_required" }, 400);
   }
-  const service = getService2(c);
+  const service = getService3(c);
   try {
     const secret = await service.restoreBlizzardNetAccount(serial3, restoreCode, ssoToken);
     return c.json({ success: true, secret });
@@ -84323,7 +85039,7 @@ vault5.post("/sync", async (c) => {
   if (!Array.isArray(actions)) {
     return c.json({ success: false, error: "actions must be an array" }, 400);
   }
-  const service = getService2(c);
+  const service = getService3(c);
   const results = await service.batchSync(user.email || user.id, actions);
   return c.json({ success: true, results });
 });
@@ -98192,341 +98908,6 @@ tools.get("/server-time", (c) => {
 });
 var toolsRoutes_default = tools;
 
-// src/shared/utils/health.ts
-var normalizeDomain2 = (domain) => {
-  let d = domain.trim().toLowerCase().replace(/^https?:\/\//, "").split(":")[0].split("/")[0].replace(/\/+$/, "");
-  if (d === "127.0.0.1" || d === "192.168.100.100") return "localhost";
-  return d;
-};
-var validateLicense = async (license, currentHost) => {
-  if (!license) {
-    console.error("\u{1F6D1} [validateLicense]: license_missing");
-    return { success: false, message: "license_missing" };
-  }
-  try {
-    const clean2 = license.replace(/[^a-zA-Z0-9+/=]/g, "");
-    const decoded = atob(clean2);
-    const parts = decoded.split("|");
-    let domain;
-    let expiry;
-    let signatureBase64;
-    let dataToSign;
-    if (parts.length >= 5) {
-      const product = parts[0];
-      domain = parts[1];
-      const tier = parts[2];
-      expiry = parts[3];
-      signatureBase64 = parts[parts.length - 1];
-      if (product !== "nodeauth") {
-        console.error(`\u{1F6D1} [validateLicense]: product mismatch! expected 'nodeauth', got '${product}'`);
-        return { success: false, message: "license_product_mismatch" };
-      }
-      dataToSign = `${product}|${domain}|${tier}|${expiry}`;
-    } else if (parts.length === 4) {
-      domain = parts[0];
-      const tier = parts[1];
-      expiry = parts[2];
-      signatureBase64 = parts[3];
-      dataToSign = `${domain}|${tier}|${expiry}`;
-    } else if (parts.length === 3) {
-      domain = parts[0];
-      expiry = parts[1];
-      signatureBase64 = parts[2];
-      dataToSign = `${domain}|${expiry}`;
-    } else {
-      console.error(`\u{1F6D1} [validateLicense]: invalid parts count = ${parts.length}, decoded sample = ${decoded.substring(0, 30)}...`);
-      return { success: false, message: "license_invalid_format" };
-    }
-    const normDomain = normalizeDomain2(domain);
-    const normHost = normalizeDomain2(currentHost);
-    if (normDomain !== normHost) {
-      console.error("\u{1F6D1} [validateLicense]: domain mismatch!");
-      return { success: false, message: "license_domain_mismatch" };
-    }
-    if (Date.now() > parseInt(expiry)) {
-      console.error(`\u{1F6D1} [validateLicense]: license expired! expiry=${expiry}, now=${Date.now()}`);
-      return { success: false, message: "license_expired" };
-    }
-    if (!signatureBase64 || signatureBase64.length < 32) {
-      console.error(`\u{1F6D1} [validateLicense]: invalid signature base64 length=${signatureBase64?.length}`);
-      return { success: false, message: "license_invalid_signature" };
-    }
-    const PUBLIC_KEY_HEX = "7c3dfb50523e20b2d7df136631f1a46d5b21cf4fde0824bd6dcdfbdd00ea0a8c";
-    const sigBytes = Uint8Array.from(atob(signatureBase64), (c) => c.charCodeAt(0));
-    const dataBytes = new TextEncoder().encode(dataToSign);
-    try {
-      const publicKey = await crypto.subtle.importKey(
-        "raw",
-        new Uint8Array(PUBLIC_KEY_HEX.match(/.{1,2}/g).map((b) => parseInt(b, 16))),
-        { name: "Ed25519", namedCurve: "Ed25519" },
-        false,
-        ["verify"]
-      );
-      const isValid2 = await crypto.subtle.verify("Ed25519", publicKey, sigBytes, dataBytes);
-      if (!isValid2) console.error("\u{1F6D1} [validateLicense]: crypto.subtle.verify returned false");
-      return isValid2 ? { success: true } : { success: false, message: "license_invalid_signature (native verify false)" };
-    } catch (cryptoError) {
-      console.log("\u2139\uFE0F [validateLicense]: crypto.subtle fallback -> @noble/curves lazy load due to:", cryptoError?.message || cryptoError);
-      try {
-        const { ed25519: ed255192 } = await Promise.resolve().then(() => (init_ed25519(), ed25519_exports));
-        const isValidFallback = ed255192.verify(sigBytes, dataBytes, PUBLIC_KEY_HEX);
-        if (!isValidFallback) console.error("\u{1F6D1} [validateLicense]: ed25519.verify fallback returned false");
-        return isValidFallback ? { success: true } : { success: false, message: "license_invalid_signature (noble verify false)" };
-      } catch (lazyLoadError) {
-        const errDetail = lazyLoadError?.stack || lazyLoadError?.message || String(lazyLoadError);
-        console.error("\u{1F6D1} [validateLicense Lazy Load Fallback Error]:", errDetail);
-        return { success: false, message: "license_invalid_signature" };
-      }
-    }
-  } catch (e2) {
-    const errDetail = e2?.stack || e2?.message || String(e2);
-    console.error("\u{1F6D1} [validateLicense Outer Format/Decode Error]:", errDetail);
-    return { success: false, message: "license_invalid_format" };
-  }
-};
-var runHealthCheck = async (env, requestUrl) => {
-  const issues = [];
-  const passedChecks = [];
-  const license = env.NODEAUTH_LICENSE || "";
-  let host2 = env.OAUTH_TELEGRAM_BOT_DOMAIN || "localhost";
-  if (requestUrl) {
-    try {
-      host2 = new URL(requestUrl).hostname;
-    } catch (e2) {
-    }
-  }
-  const licenseResult = await validateLicense(license, host2);
-  if (!licenseResult.success) {
-    issues.push({
-      field: "NODEAUTH_LICENSE",
-      level: "critical",
-      message: licenseResult.message,
-      suggestion: "license_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("license_passed");
-  }
-  const encKey = env.ENCRYPTION_KEY || "";
-  if (!encKey || encKey.length < 32) {
-    issues.push({
-      field: "ENCRYPTION_KEY",
-      level: "critical",
-      message: "encryption_key_too_short",
-      suggestion: "encryption_key_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("encryption_key_passed");
-  }
-  const jwtSecret = env.JWT_SECRET || "";
-  if (!jwtSecret || jwtSecret.length < 32) {
-    issues.push({
-      field: "JWT_SECRET",
-      level: "critical",
-      message: "jwt_secret_too_short",
-      suggestion: "jwt_secret_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("jwt_secret_passed");
-  }
-  if (String(env.OAUTH_ALLOW_ALL).toLowerCase() === "true" || env.OAUTH_ALLOW_ALL === "1") {
-    issues.push({
-      field: "OAUTH_ALLOW_ALL",
-      level: "critical",
-      message: "oauth_allow_all_enabled",
-      suggestion: "oauth_allow_all_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("oauth_allow_all_passed");
-  }
-  const allowedUsers = env.OAUTH_ALLOWED_USERS || "";
-  if (!allowedUsers || allowedUsers.trim().length === 0) {
-    issues.push({
-      field: "OAUTH_ALLOWED_USERS",
-      level: "error",
-      message: "allowed_users_empty",
-      suggestion: "allowed_users_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("allowed_users_passed");
-  }
-  let hasAtLeastOneProvider = false;
-  const providerStatus = {
-    github: "none",
-    telegram: "none",
-    google: "none",
-    nodeloc: "none",
-    gitee: "none",
-    cloudflare: "none"
-  };
-  if (env.OAUTH_GITHUB_CLIENT_ID || env.OAUTH_GITHUB_CLIENT_SECRET || env.OAUTH_GITHUB_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_GITHUB_CLIENT_ID) missing.push("OAUTH_GITHUB_CLIENT_ID");
-    if (!env.OAUTH_GITHUB_CLIENT_SECRET) missing.push("OAUTH_GITHUB_CLIENT_SECRET");
-    if (!env.OAUTH_GITHUB_REDIRECT_URI) missing.push("OAUTH_GITHUB_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.github = "missing";
-      issues.push({
-        field: "OAUTH_GITHUB",
-        level: "error",
-        message: "github_config_incomplete",
-        suggestion: "github_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.github = "passed";
-    }
-  }
-  if (env.OAUTH_TELEGRAM_BOT_NAME || env.OAUTH_TELEGRAM_BOT_TOKEN || env.OAUTH_TELEGRAM_WEBHOOK_SECRET) {
-    const missing = [];
-    if (!env.OAUTH_TELEGRAM_BOT_NAME) missing.push("OAUTH_TELEGRAM_BOT_NAME");
-    if (!env.OAUTH_TELEGRAM_BOT_TOKEN) missing.push("OAUTH_TELEGRAM_BOT_TOKEN");
-    if (!env.OAUTH_TELEGRAM_WEBHOOK_SECRET) missing.push("OAUTH_TELEGRAM_WEBHOOK_SECRET");
-    if (missing.length > 0) {
-      providerStatus.telegram = "missing";
-      issues.push({
-        field: "OAUTH_TELEGRAM",
-        level: "error",
-        message: "telegram_config_incomplete",
-        suggestion: "telegram_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.telegram = "passed";
-    }
-  }
-  if (env.OAUTH_GOOGLE_CLIENT_ID || env.OAUTH_GOOGLE_CLIENT_SECRET || env.OAUTH_GOOGLE_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_GOOGLE_CLIENT_ID) missing.push("OAUTH_GOOGLE_CLIENT_ID");
-    if (!env.OAUTH_GOOGLE_CLIENT_SECRET) missing.push("OAUTH_GOOGLE_CLIENT_SECRET");
-    if (!env.OAUTH_GOOGLE_REDIRECT_URI) missing.push("OAUTH_GOOGLE_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.google = "missing";
-      issues.push({
-        field: "OAUTH_GOOGLE",
-        level: "error",
-        message: "google_config_incomplete",
-        suggestion: "google_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.google = "passed";
-    }
-  }
-  if (env.OAUTH_NODELOC_CLIENT_ID || env.OAUTH_NODELOC_CLIENT_SECRET || env.OAUTH_NODELOC_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_NODELOC_CLIENT_ID) missing.push("OAUTH_NODELOC_CLIENT_ID");
-    if (!env.OAUTH_NODELOC_CLIENT_SECRET) missing.push("OAUTH_NODELOC_CLIENT_SECRET");
-    if (!env.OAUTH_NODELOC_REDIRECT_URI) missing.push("OAUTH_NODELOC_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.nodeloc = "missing";
-      issues.push({
-        field: "OAUTH_NODELOC",
-        level: "error",
-        message: "nodeloc_config_incomplete",
-        suggestion: "nodeloc_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.nodeloc = "passed";
-    }
-  }
-  if (env.OAUTH_GITEE_CLIENT_ID || env.OAUTH_GITEE_CLIENT_SECRET || env.OAUTH_GITEE_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_GITEE_CLIENT_ID) missing.push("OAUTH_GITEE_CLIENT_ID");
-    if (!env.OAUTH_GITEE_CLIENT_SECRET) missing.push("OAUTH_GITEE_CLIENT_SECRET");
-    if (!env.OAUTH_GITEE_REDIRECT_URI) missing.push("OAUTH_GITEE_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.gitee = "missing";
-      issues.push({
-        field: "OAUTH_GITEE",
-        level: "error",
-        message: "gitee_config_incomplete",
-        suggestion: "gitee_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.gitee = "passed";
-    }
-  }
-  if (env.OAUTH_CLOUDFLARE_CLIENT_ID || env.OAUTH_CLOUDFLARE_CLIENT_SECRET || env.OAUTH_CLOUDFLARE_ORG_DOMAIN || env.OAUTH_CLOUDFLARE_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_CLOUDFLARE_CLIENT_ID) missing.push("OAUTH_CLOUDFLARE_CLIENT_ID");
-    if (!env.OAUTH_CLOUDFLARE_CLIENT_SECRET) missing.push("OAUTH_CLOUDFLARE_CLIENT_SECRET");
-    if (!env.OAUTH_CLOUDFLARE_ORG_DOMAIN) missing.push("OAUTH_CLOUDFLARE_ORG_DOMAIN");
-    if (!env.OAUTH_CLOUDFLARE_REDIRECT_URI) missing.push("OAUTH_CLOUDFLARE_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.cloudflare = "missing";
-      issues.push({
-        field: "OAUTH_CLOUDFLARE",
-        level: "error",
-        message: "cloudflare_config_incomplete",
-        suggestion: "cloudflare_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.cloudflare = "passed";
-    }
-  }
-  if (!hasAtLeastOneProvider) {
-    issues.push({
-      field: "NO_OAUTH_PROVIDER",
-      level: "error",
-      message: "no_provider_configured",
-      suggestion: "no_provider_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("oauth_provider_configured");
-  }
-  return {
-    passed: issues.length === 0,
-    status: issues.length === 0 ? "pass" : "fail",
-    issues,
-    passedChecks
-  };
-};
-
 // src/features/health/healthRoutes.ts
 var health = new Hono3();
 health.get("/health-check", async (c) => {
@@ -98665,7 +99046,7 @@ app.use("/api/*", async (c, next) => {
     return;
   }
   const { getRealRequestUrl: getRealRequestUrl2 } = await Promise.resolve().then(() => (init_request(), request_exports));
-  const securityResult = await runHealthCheck(c.env, getRealRequestUrl2(c));
+  const securityResult = await runHealthCheck(c.env, getRealRequestUrl2(c), { includeOptionalChecks: false });
   if (securityResult.status === "fail") {
     return c.json({
       code: 403,
@@ -98684,6 +99065,7 @@ app.route("/api/backups", backupRoutes_default);
 app.route("/api/telegram", telegramRoutes_default);
 app.route("/api/tools", toolsRoutes_default);
 app.route("/api/oauth/wc-proxy", wcProxyRoutes_default);
+app.route("/api/license", licenseRoutes_default);
 app.all("/api/*", (c) => {
   return c.json({ success: false, error: "API Not Found" }, 404);
 });

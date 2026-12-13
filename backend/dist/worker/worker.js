@@ -181,8 +181,8 @@ async function getDerivedEncryptionKey(password) {
   }
   const encoder6 = new TextEncoder();
   const rawLicense = (typeof process !== "undefined" ? process.env.NODEAUTH_LICENSE : "") || "";
-  const license = rawLicense.trim();
-  const licenseFeature = await getDerivedLicenseKey(password, license);
+  const license2 = rawLicense.trim();
+  const licenseFeature = await getDerivedLicenseKey(password, license2);
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
     encoder6.encode(password),
@@ -367,12 +367,12 @@ async function decryptData(encryptedData, masterKey) {
   const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, encrypted);
   return JSON.parse(decoder2.decode(decrypted));
 }
-async function getDerivedLicenseKey(masterKey, license) {
+async function getDerivedLicenseKey(masterKey, license2) {
   const encoder6 = new TextEncoder();
   let licenseFeature = "no_license_feature";
   try {
-    if (license) {
-      const clean2 = license.replace(/[^a-zA-Z0-9+/=]/g, "");
+    if (license2) {
+      const clean2 = license2.replace(/[^a-zA-Z0-9+/=]/g, "");
       const decoded = atob(clean2);
       const licenseParts = decoded.split("|");
       if (licenseParts.length >= 3) {
@@ -478,9 +478,10 @@ var init_crypto = __esm({
 var request_exports = {};
 __export(request_exports, {
   getClientIp: () => getClientIp,
-  getRealRequestUrl: () => getRealRequestUrl
+  getRealRequestUrl: () => getRealRequestUrl,
+  getRequestHost: () => getRequestHost
 });
-var getRealRequestUrl, cleanAndNormalizeIp, isValidIpString, isPublicIpAddress, getClientIp;
+var getRealRequestUrl, normalizeSafeHost, getRequestHost, cleanAndNormalizeIp, isValidIpString, isPublicIpAddress, getClientIp;
 var init_request = __esm({
   "src/shared/utils/request.ts"() {
     "use strict";
@@ -503,6 +504,44 @@ var init_request = __esm({
         requestUrl.protocol = "https:";
       }
       return requestUrl.toString();
+    };
+    normalizeSafeHost = (raw2) => {
+      if (!raw2 || typeof raw2 !== "string") return null;
+      const first = raw2.split(",")[0].trim().toLowerCase();
+      if (!first) return null;
+      if (first.startsWith("[")) {
+        const match2 = first.match(/^\[([a-f0-9:]+)\](?::\d{1,5})?$/);
+        return match2 ? match2[1] : null;
+      }
+      const hostOnly = first.replace(/:\d{1,5}$/, "");
+      if (!hostOnly || hostOnly.length > 253 || hostOnly.includes("..")) return null;
+      if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/.test(hostOnly)) {
+        return null;
+      }
+      return hostOnly;
+    };
+    getRequestHost = (c2) => {
+      const getHeader = (name) => c2.req?.header ? c2.req.header(name) : void 0;
+      const trustProxy = String(c2.env?.TRUST_PROXY || "").toLowerCase() === "true";
+      if (trustProxy || getHeader("eo-connecting-ip")) {
+        const eoHost = normalizeSafeHost(getHeader("eo-pages-host"));
+        if (eoHost) return eoHost;
+      }
+      const hasTrustedEdgeHeader = Boolean(
+        getHeader("cf-connecting-ip") || getHeader("fastly-client-ip") || getHeader("eo-connecting-ip") || getHeader("ali-cdn-real-ip") || getHeader("x-aliyun-esa-client-ip")
+      );
+      if (trustProxy || hasTrustedEdgeHeader) {
+        const forwardedHost = normalizeSafeHost(getHeader("x-forwarded-host"));
+        if (forwardedHost) return forwardedHost;
+      }
+      try {
+        if (c2.req?.url) {
+          const urlHost = normalizeSafeHost(new URL(c2.req.url).hostname);
+          if (urlHost) return urlHost;
+        }
+      } catch {
+      }
+      return normalizeSafeHost(getHeader("host")) || "localhost";
     };
     cleanAndNormalizeIp = (rawIp) => {
       if (!rawIp || typeof rawIp !== "string") return null;
@@ -48029,12 +48068,689 @@ var Web3WalletAuthService = class {
   }
 };
 
+// src/features/license/licenseRoutes.ts
+init_request();
+
+// src/features/license/repositories/licenseRepository.ts
+var LICENSE_METADATA_KEYS = [
+  "byos_pro_license",
+  "byos_pro_code",
+  "byos_pro_domain"
+];
+var LicenseRepository = class {
+  db;
+  constructor(dbClient) {
+    this.db = dbClient;
+  }
+  /**
+   * 读取元数据表通用方法
+   */
+  async getMetadata(key) {
+    if (!this.db) return null;
+    try {
+      const result = await this.db.select().from(schemaMetadata4).where(eq(schemaMetadata4.key, key)).limit(1);
+      return result[0]?.value || null;
+    } catch (e2) {
+      console.error(`[LicenseRepository] Failed to read metadata "${key}":`, e2);
+      return null;
+    }
+  }
+  /**
+   * 写入元数据表通用方法（按行存在性判断更新/插入，写入失败必须向上抛错避免假成功）
+   */
+  async setMetadata(key, value) {
+    if (!this.db) {
+      throw new Error("Database client is not initialized");
+    }
+    const existingRows = await this.db.select().from(schemaMetadata4).where(eq(schemaMetadata4.key, key)).limit(1);
+    if (existingRows.length > 0) {
+      await this.db.update(schemaMetadata4).set({ value }).where(eq(schemaMetadata4.key, key));
+    } else {
+      await this.db.insert(schemaMetadata4).values({ key, value });
+    }
+  }
+  /**
+   * 获取存储的数字签名 License Token
+   */
+  async getLicenseToken() {
+    return await this.getMetadata("byos_pro_license");
+  }
+  /**
+   * 保存数字签名 License Token
+   */
+  async setLicenseToken(token) {
+    await this.setMetadata("byos_pro_license", token);
+  }
+  /**
+   * 获取绑定的授权码
+   */
+  async getLicenseCode() {
+    return await this.getMetadata("byos_pro_code");
+  }
+  /**
+   * 保存授权码
+   */
+  async setLicenseCode(code) {
+    await this.setMetadata("byos_pro_code", code);
+  }
+  /**
+   * 获取绑定的域名
+   */
+  async getBoundDomain() {
+    return await this.getMetadata("byos_pro_domain");
+  }
+  /**
+   * 保存绑定的域名
+   */
+  async setBoundDomain(domain) {
+    await this.setMetadata("byos_pro_domain", domain);
+  }
+  /**
+   * 物理删除当前实例的 License 元数据，避免遗留空字符串行导致后续主键冲突
+   */
+  async clearLicense() {
+    if (!this.db) {
+      throw new Error("Database client is not initialized");
+    }
+    await this.db.delete(schemaMetadata4).where(inArray(schemaMetadata4.key, [...LICENSE_METADATA_KEYS]));
+  }
+};
+
+// src/features/license/config/byosFeatures.ts
+var BYOS_FEATURES_CONFIG = {
+  pairing_mobile: {
+    key: "pairing_mobile",
+    isProRequired: true,
+    nameKey: "features.pairing_mobile.name",
+    descKey: "features.pairing_mobile.desc"
+  },
+  pairing_extension: {
+    key: "pairing_extension",
+    isProRequired: true,
+    nameKey: "features.pairing_extension.name",
+    descKey: "features.pairing_extension.desc"
+  },
+  vault_core: {
+    key: "vault_core",
+    isProRequired: false,
+    nameKey: "features.vault_core.name",
+    descKey: "features.vault_core.desc"
+  }
+};
+var isFeatureProRequired = (key) => {
+  const config = BYOS_FEATURES_CONFIG[key];
+  if (!config) {
+    return true;
+  }
+  return config.isProRequired;
+};
+
+// src/shared/utils/health.ts
+var normalizeDomain = (domain) => {
+  let d2 = domain.trim().toLowerCase().replace(/^https?:\/\//, "").split(":")[0].split("/")[0].replace(/\/+$/, "");
+  if (d2 === "127.0.0.1" || d2 === "192.168.100.100") return "localhost";
+  return d2;
+};
+var validateLicense = async (license2, currentHost) => {
+  if (!license2) {
+    console.error("\u{1F6D1} [validateLicense]: license_missing");
+    return { success: false, message: "license_missing" };
+  }
+  try {
+    const clean2 = license2.replace(/[^a-zA-Z0-9+/=]/g, "");
+    const decoded = atob(clean2);
+    const parts = decoded.split("|");
+    let domain;
+    let expiry;
+    let signatureBase64;
+    let dataToSign;
+    if (parts.length >= 5) {
+      const product = parts[0];
+      domain = parts[1];
+      const tier = parts[2];
+      expiry = parts[3];
+      signatureBase64 = parts[parts.length - 1];
+      if (product !== "nodeauth") {
+        console.error(`\u{1F6D1} [validateLicense]: product mismatch! expected 'nodeauth', got '${product}'`);
+        return { success: false, message: "license_product_mismatch" };
+      }
+      dataToSign = `${product}|${domain}|${tier}|${expiry}`;
+    } else if (parts.length === 4) {
+      domain = parts[0];
+      const tier = parts[1];
+      expiry = parts[2];
+      signatureBase64 = parts[3];
+      dataToSign = `${domain}|${tier}|${expiry}`;
+    } else if (parts.length === 3) {
+      domain = parts[0];
+      expiry = parts[1];
+      signatureBase64 = parts[2];
+      dataToSign = `${domain}|${expiry}`;
+    } else {
+      console.error(`\u{1F6D1} [validateLicense]: invalid parts count = ${parts.length}, decoded sample = ${decoded.substring(0, 30)}...`);
+      return { success: false, message: "license_invalid_format" };
+    }
+    const normDomain = normalizeDomain(domain);
+    const normHost = normalizeDomain(currentHost);
+    if (normDomain !== normHost) {
+      console.error("\u{1F6D1} [validateLicense]: domain mismatch!");
+      return { success: false, message: "license_domain_mismatch" };
+    }
+    if (Date.now() > parseInt(expiry)) {
+      console.error(`\u{1F6D1} [validateLicense]: license expired! expiry=${expiry}, now=${Date.now()}`);
+      return { success: false, message: "license_expired" };
+    }
+    if (!signatureBase64 || signatureBase64.length < 32) {
+      console.error(`\u{1F6D1} [validateLicense]: invalid signature base64 length=${signatureBase64?.length}`);
+      return { success: false, message: "license_invalid_signature" };
+    }
+    const PUBLIC_KEY_HEX = "7c3dfb50523e20b2d7df136631f1a46d5b21cf4fde0824bd6dcdfbdd00ea0a8c";
+    const sigBytes = Uint8Array.from(atob(signatureBase64), (c2) => c2.charCodeAt(0));
+    const dataBytes = new TextEncoder().encode(dataToSign);
+    try {
+      const publicKey = await crypto.subtle.importKey(
+        "raw",
+        new Uint8Array(PUBLIC_KEY_HEX.match(/.{1,2}/g).map((b2) => parseInt(b2, 16))),
+        { name: "Ed25519", namedCurve: "Ed25519" },
+        false,
+        ["verify"]
+      );
+      const isValid = await crypto.subtle.verify("Ed25519", publicKey, sigBytes, dataBytes);
+      if (!isValid) console.error("\u{1F6D1} [validateLicense]: crypto.subtle.verify returned false");
+      return isValid ? { success: true } : { success: false, message: "license_invalid_signature (native verify false)" };
+    } catch (cryptoError) {
+      console.log("\u2139\uFE0F [validateLicense]: crypto.subtle fallback -> @noble/curves lazy load due to:", cryptoError?.message || cryptoError);
+      try {
+        const { ed25519: ed255192 } = await Promise.resolve().then(() => (init_ed25519(), ed25519_exports));
+        const isValidFallback = ed255192.verify(sigBytes, dataBytes, PUBLIC_KEY_HEX);
+        if (!isValidFallback) console.error("\u{1F6D1} [validateLicense]: ed25519.verify fallback returned false");
+        return isValidFallback ? { success: true } : { success: false, message: "license_invalid_signature (noble verify false)" };
+      } catch (lazyLoadError) {
+        const errDetail = lazyLoadError?.stack || lazyLoadError?.message || String(lazyLoadError);
+        console.error("\u{1F6D1} [validateLicense Lazy Load Fallback Error]:", errDetail);
+        return { success: false, message: "license_invalid_signature" };
+      }
+    }
+  } catch (e2) {
+    const errDetail = e2?.stack || e2?.message || String(e2);
+    console.error("\u{1F6D1} [validateLicense Outer Format/Decode Error]:", errDetail);
+    return { success: false, message: "license_invalid_format" };
+  }
+};
+var runHealthCheck = async (env, requestUrl, options = {}) => {
+  const issues = [];
+  const passedChecks = [];
+  const includeOptionalChecks = options.includeOptionalChecks !== false;
+  if (includeOptionalChecks) {
+    const license2 = env.NODEAUTH_LICENSE || "";
+    if (license2) {
+      let host = env.OAUTH_TELEGRAM_BOT_DOMAIN || "localhost";
+      if (requestUrl) {
+        try {
+          host = new URL(requestUrl).hostname;
+        } catch (e2) {
+        }
+      }
+      const licenseResult = await validateLicense(license2, host);
+      if (licenseResult.success) {
+        passedChecks.push("license_passed");
+      } else {
+        console.warn(`\u26A0\uFE0F [runHealthCheck] NODEAUTH_LICENSE check did not pass: ${licenseResult.message}`);
+      }
+    } else {
+      passedChecks.push("license_free_community");
+    }
+  }
+  const encKey = env.ENCRYPTION_KEY || "";
+  if (!encKey || encKey.length < 32) {
+    issues.push({
+      field: "ENCRYPTION_KEY",
+      level: "critical",
+      message: "encryption_key_too_short",
+      suggestion: "encryption_key_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("encryption_key_passed");
+  }
+  const jwtSecret = env.JWT_SECRET || "";
+  if (!jwtSecret || jwtSecret.length < 32) {
+    issues.push({
+      field: "JWT_SECRET",
+      level: "critical",
+      message: "jwt_secret_too_short",
+      suggestion: "jwt_secret_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("jwt_secret_passed");
+  }
+  if (String(env.OAUTH_ALLOW_ALL).toLowerCase() === "true" || env.OAUTH_ALLOW_ALL === "1") {
+    issues.push({
+      field: "OAUTH_ALLOW_ALL",
+      level: "critical",
+      message: "oauth_allow_all_enabled",
+      suggestion: "oauth_allow_all_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("oauth_allow_all_passed");
+  }
+  const allowedUsers = env.OAUTH_ALLOWED_USERS || "";
+  if (!allowedUsers || allowedUsers.trim().length === 0) {
+    issues.push({
+      field: "OAUTH_ALLOWED_USERS",
+      level: "error",
+      message: "allowed_users_empty",
+      suggestion: "allowed_users_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("allowed_users_passed");
+  }
+  let hasAtLeastOneProvider = false;
+  const providerStatus = {
+    github: "none",
+    telegram: "none",
+    google: "none",
+    nodeloc: "none",
+    gitee: "none",
+    cloudflare: "none"
+  };
+  if (env.OAUTH_GITHUB_CLIENT_ID || env.OAUTH_GITHUB_CLIENT_SECRET || env.OAUTH_GITHUB_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_GITHUB_CLIENT_ID) missing.push("OAUTH_GITHUB_CLIENT_ID");
+    if (!env.OAUTH_GITHUB_CLIENT_SECRET) missing.push("OAUTH_GITHUB_CLIENT_SECRET");
+    if (!env.OAUTH_GITHUB_REDIRECT_URI) missing.push("OAUTH_GITHUB_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.github = "missing";
+      issues.push({
+        field: "OAUTH_GITHUB",
+        level: "error",
+        message: "github_config_incomplete",
+        suggestion: "github_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.github = "passed";
+    }
+  }
+  if (env.OAUTH_TELEGRAM_BOT_NAME || env.OAUTH_TELEGRAM_BOT_TOKEN || env.OAUTH_TELEGRAM_WEBHOOK_SECRET) {
+    const missing = [];
+    if (!env.OAUTH_TELEGRAM_BOT_NAME) missing.push("OAUTH_TELEGRAM_BOT_NAME");
+    if (!env.OAUTH_TELEGRAM_BOT_TOKEN) missing.push("OAUTH_TELEGRAM_BOT_TOKEN");
+    if (!env.OAUTH_TELEGRAM_WEBHOOK_SECRET) missing.push("OAUTH_TELEGRAM_WEBHOOK_SECRET");
+    if (missing.length > 0) {
+      providerStatus.telegram = "missing";
+      issues.push({
+        field: "OAUTH_TELEGRAM",
+        level: "error",
+        message: "telegram_config_incomplete",
+        suggestion: "telegram_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.telegram = "passed";
+    }
+  }
+  if (env.OAUTH_GOOGLE_CLIENT_ID || env.OAUTH_GOOGLE_CLIENT_SECRET || env.OAUTH_GOOGLE_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_GOOGLE_CLIENT_ID) missing.push("OAUTH_GOOGLE_CLIENT_ID");
+    if (!env.OAUTH_GOOGLE_CLIENT_SECRET) missing.push("OAUTH_GOOGLE_CLIENT_SECRET");
+    if (!env.OAUTH_GOOGLE_REDIRECT_URI) missing.push("OAUTH_GOOGLE_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.google = "missing";
+      issues.push({
+        field: "OAUTH_GOOGLE",
+        level: "error",
+        message: "google_config_incomplete",
+        suggestion: "google_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.google = "passed";
+    }
+  }
+  if (env.OAUTH_NODELOC_CLIENT_ID || env.OAUTH_NODELOC_CLIENT_SECRET || env.OAUTH_NODELOC_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_NODELOC_CLIENT_ID) missing.push("OAUTH_NODELOC_CLIENT_ID");
+    if (!env.OAUTH_NODELOC_CLIENT_SECRET) missing.push("OAUTH_NODELOC_CLIENT_SECRET");
+    if (!env.OAUTH_NODELOC_REDIRECT_URI) missing.push("OAUTH_NODELOC_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.nodeloc = "missing";
+      issues.push({
+        field: "OAUTH_NODELOC",
+        level: "error",
+        message: "nodeloc_config_incomplete",
+        suggestion: "nodeloc_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.nodeloc = "passed";
+    }
+  }
+  if (env.OAUTH_GITEE_CLIENT_ID || env.OAUTH_GITEE_CLIENT_SECRET || env.OAUTH_GITEE_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_GITEE_CLIENT_ID) missing.push("OAUTH_GITEE_CLIENT_ID");
+    if (!env.OAUTH_GITEE_CLIENT_SECRET) missing.push("OAUTH_GITEE_CLIENT_SECRET");
+    if (!env.OAUTH_GITEE_REDIRECT_URI) missing.push("OAUTH_GITEE_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.gitee = "missing";
+      issues.push({
+        field: "OAUTH_GITEE",
+        level: "error",
+        message: "gitee_config_incomplete",
+        suggestion: "gitee_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.gitee = "passed";
+    }
+  }
+  if (env.OAUTH_CLOUDFLARE_CLIENT_ID || env.OAUTH_CLOUDFLARE_CLIENT_SECRET || env.OAUTH_CLOUDFLARE_ORG_DOMAIN || env.OAUTH_CLOUDFLARE_REDIRECT_URI) {
+    const missing = [];
+    if (!env.OAUTH_CLOUDFLARE_CLIENT_ID) missing.push("OAUTH_CLOUDFLARE_CLIENT_ID");
+    if (!env.OAUTH_CLOUDFLARE_CLIENT_SECRET) missing.push("OAUTH_CLOUDFLARE_CLIENT_SECRET");
+    if (!env.OAUTH_CLOUDFLARE_ORG_DOMAIN) missing.push("OAUTH_CLOUDFLARE_ORG_DOMAIN");
+    if (!env.OAUTH_CLOUDFLARE_REDIRECT_URI) missing.push("OAUTH_CLOUDFLARE_REDIRECT_URI");
+    if (missing.length > 0) {
+      providerStatus.cloudflare = "missing";
+      issues.push({
+        field: "OAUTH_CLOUDFLARE",
+        level: "error",
+        message: "cloudflare_config_incomplete",
+        suggestion: "cloudflare_config_suggestion",
+        deploy_by_worker: "suggestion_deploy_by_worker",
+        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+        deploy_by_docker: "suggestion_deploy_by_docker",
+        missingFields: missing
+      });
+    } else {
+      hasAtLeastOneProvider = true;
+      providerStatus.cloudflare = "passed";
+    }
+  }
+  if (!hasAtLeastOneProvider) {
+    issues.push({
+      field: "NO_OAUTH_PROVIDER",
+      level: "error",
+      message: "no_provider_configured",
+      suggestion: "no_provider_suggestion",
+      deploy_by_worker: "suggestion_deploy_by_worker",
+      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
+      deploy_by_docker: "suggestion_deploy_by_docker"
+    });
+  } else {
+    passedChecks.push("oauth_provider_configured");
+  }
+  return {
+    passed: issues.length === 0,
+    status: issues.length === 0 ? "pass" : "fail",
+    issues,
+    passedChecks
+  };
+};
+
+// src/features/license/services/licenseGate.ts
+var LicenseGate = class {
+  /**
+   * 解析并校验当前节点的有效 License：
+   * 1. 优先校验 DB 持久化凭据；
+   * 2. 若 DB 无凭据或 DB 凭据已过期/失效，自动回退校验环境变量 NODEAUTH_LICENSE，保障老用户平滑体验。
+   */
+  static async resolveValidLicense(env = {}, host = "localhost", db) {
+    const dbClient = db || env?.DB;
+    const repo = new LicenseRepository(dbClient);
+    const dbToken = await repo.getLicenseToken();
+    if (dbToken) {
+      const dbResult = await validateLicense(dbToken, host);
+      if (dbResult.success) {
+        return { isPro: true, token: dbToken, source: "db" };
+      }
+    }
+    const envToken = env?.NODEAUTH_LICENSE;
+    if (envToken && envToken !== dbToken) {
+      const envResult = await validateLicense(envToken, host);
+      if (envResult.success) {
+        return { isPro: true, token: envToken, source: "env" };
+      }
+    }
+    return { isPro: false, token: null, source: null };
+  }
+  /**
+   * 单一真理源权限判断
+   */
+  static async isAllowed(featureKey, env = {}, host = "localhost", db) {
+    if (!isFeatureProRequired(featureKey)) {
+      return true;
+    }
+    const resolved = await this.resolveValidLicense(env, host, db);
+    return resolved.isPro;
+  }
+};
+
+// src/features/license/services/licenseService.ts
+function maskLicenseCode(rawCode) {
+  const trimmed = rawCode.trim();
+  if (!trimmed) return "****";
+  const parts = trimmed.split("-").filter(Boolean);
+  if (parts.length >= 3) {
+    const prefix = parts[0];
+    const suffix = parts[parts.length - 1];
+    const maskedMiddle = parts.slice(1, -1).map(() => "****");
+    return [prefix, ...maskedMiddle, suffix].join("-");
+  }
+  if (trimmed.length > 8) {
+    return `${trimmed.substring(0, 2)}****${trimmed.substring(trimmed.length - 4)}`;
+  }
+  return "****";
+}
+var LicenseService = class {
+  db;
+  repo;
+  env;
+  constructor(dbClient, env = {}) {
+    this.db = dbClient;
+    this.repo = new LicenseRepository(dbClient);
+    this.env = env;
+  }
+  /**
+   * 获取当前 BYOS 实例的授权状态
+   * 严格依据实际生效来源 (db / env / null) 返回脱敏码与绑定域名，避免 DB 残留失效旧码干扰 env 回退态或未激活态
+   */
+  async getStatus(host = "localhost") {
+    const { isPro, source } = await LicenseGate.resolveValidLicense(this.env, host, this.db);
+    if (!isPro || !source) {
+      return {
+        isPro: false,
+        licenseCodeMasked: null,
+        domain: null
+      };
+    }
+    if (source === "env") {
+      return {
+        isPro: true,
+        licenseCodeMasked: "ENV_CONFIGURED",
+        domain: host
+      };
+    }
+    const rawCode = await this.repo.getLicenseCode();
+    const boundDomain = await this.repo.getBoundDomain();
+    return {
+      isPro: true,
+      licenseCodeMasked: rawCode ? maskLicenseCode(rawCode) : "****",
+      domain: boundDomain || host
+    };
+  }
+  /**
+   * 向 NextMatrix 授权中心申请域名签发凭据并持久化激活
+   * 安全防线：绑定域名严格由服务端真实请求 host 决定，拒绝信任客户端传入的 domain
+   */
+  async activate(code, host = "localhost") {
+    const defaultServer = this.env?.ENVIRONMENT === "development" ? "https://license-dev.nextmatrix.app" : "https://license.nextmatrix.app";
+    const licenseServer = this.env?.LICENSE_SERVER_URL || defaultServer;
+    const normDomain = host.trim().toLowerCase();
+    const trimmedCode = code.trim();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15e3);
+    try {
+      const res = await fetch(`${licenseServer}/api/issue`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-product": "nodeauth"
+        },
+        body: JSON.stringify({
+          code: trimmedCode,
+          domain: normDomain
+        }),
+        signal: controller.signal
+      });
+      const text4 = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text4);
+      } catch {
+        return {
+          success: false,
+          error: "LICENSE_SERVER_INVALID_RESPONSE",
+          message: `License server (${licenseServer}) returned invalid non-JSON response (HTTP ${res.status})`
+        };
+      }
+      const token = data?.data?.license || data?.license;
+      if (!res.ok || !data.success || !token) {
+        return {
+          success: false,
+          error: data?.data?.action || data?.error || "LICENSE_ACTIVATION_FAILED",
+          message: data?.message || data?.error || "Failed to issue license from NextMatrix server"
+        };
+      }
+      const val = await validateLicense(token, normDomain);
+      if (!val.success) {
+        return {
+          success: false,
+          error: "INVALID_ISSUED_LICENSE",
+          message: val.message || "The issued license token failed local signature verification"
+        };
+      }
+      await this.repo.setLicenseToken(token);
+      await this.repo.setLicenseCode(trimmedCode);
+      await this.repo.setBoundDomain(normDomain);
+      return {
+        success: true,
+        isPro: true
+      };
+    } catch (e2) {
+      const isTimeout = e2?.name === "AbortError";
+      return {
+        success: false,
+        error: "NETWORK_OR_SERVER_ERROR",
+        message: isTimeout ? "Request to NextMatrix License Server timed out" : e2?.message || "Error communicating with NextMatrix License Server"
+      };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+  /**
+   * 清理/停用授权
+   */
+  async deactivate() {
+    await this.repo.clearLicense();
+    return { success: true };
+  }
+};
+
+// src/features/license/licenseRoutes.ts
+var license = new Hono3();
+license.use("/*", authMiddleware);
+var getService = (c2) => new LicenseService(c2.env?.DB, c2.env);
+license.get("/status", async (c2) => {
+  const service = getService(c2);
+  const host = getRequestHost(c2);
+  const status = await service.getStatus(host);
+  return c2.json(status);
+});
+license.post("/activate", rateLimit({
+  windowMs: 60 * 1e3,
+  max: 5
+}), async (c2) => {
+  const body = await c2.req.json().catch(() => ({}));
+  const { code } = body;
+  if (!code || typeof code !== "string" || !code.trim()) {
+    return c2.json({ success: false, error: "INVALID_CODE", message: "License code is required" }, 400);
+  }
+  const service = getService(c2);
+  const host = getRequestHost(c2);
+  const result = await service.activate(code, host);
+  if (!result.success) {
+    const statusCode = result.error === "NETWORK_OR_SERVER_ERROR" || result.error === "LICENSE_SERVER_INVALID_RESPONSE" ? 502 : 403;
+    return c2.json(result, statusCode);
+  }
+  return c2.json(result);
+});
+license.post("/deactivate", rateLimit({
+  windowMs: 60 * 1e3,
+  max: 5
+}), async (c2) => {
+  const service = getService(c2);
+  const result = await service.deactivate();
+  return c2.json(result);
+});
+var licenseRoutes_default = license;
+
+// src/features/license/middleware/proGateMiddleware.ts
+init_request();
+var proGateMiddleware = (featureKey) => {
+  return async (c2, next) => {
+    const host = getRequestHost(c2);
+    const isAllowed = await LicenseGate.isAllowed(featureKey, c2.env, host, c2.env?.DB);
+    if (!isAllowed) {
+      return c2.json({
+        code: 403,
+        success: false,
+        error: "PRO_REQUIRED",
+        message: "feature_pro_required",
+        feature: featureKey
+      }, 403);
+    }
+    await next();
+  };
+};
+
 // src/features/auth/authRoutes.ts
 init_logger();
 init_request();
 var auth = new Hono3();
 var isSecureContext = (c2) => c2.env.ENVIRONMENT !== "development";
-var getService = (c2) => new AuthService(c2.env);
+var getService2 = (c2) => new AuthService(c2.env);
 var getWebAuthnService = (c2) => new WebAuthnService(c2.env, getRealRequestUrl(c2), c2.req.header());
 var getWeb3WalletAuthService = (c2) => new Web3WalletAuthService(c2.env);
 var getSessionService = (c2) => new SessionService(c2.env);
@@ -48069,7 +48785,7 @@ auth.get("/providers", async (c2) => {
 });
 auth.get("/authorize/:provider", async (c2) => {
   const providerName = c2.req.param("provider");
-  const service = getService(c2);
+  const service = getService2(c2);
   const authData = await service.generateAuthorizeUrl(providerName);
   const stateCookieName = `oauth_state_${providerName}`;
   setCookie(c2, stateCookieName, authData.state, {
@@ -48101,10 +48817,10 @@ auth.post("/callback/:provider", rateLimit({
     throw new AppError("oauth_state_invalid", 403);
   }
   deleteCookie(c2, stateCookieName, { path: "/", secure: isSecureContext(c2), sameSite: "Lax" });
-  const service = getService(c2);
+  const service = getService2(c2);
   const clientIp = getClientIp(c2);
   const userAgent = c2.req.header("User-Agent") || "Unknown Device";
-  const { token, userInfo, deviceKey, needsEmergency, encryptionKey, license } = await service.handleOAuthCallback(providerName, body, clientIp, userAgent, body.deviceId);
+  const { token, userInfo, deviceKey, needsEmergency, encryptionKey, license: license2 } = await service.handleOAuthCallback(providerName, body, clientIp, userAgent, body.deviceId);
   setCookie(c2, "auth_token", token, {
     httpOnly: true,
     secure: isSecureContext(c2),
@@ -48134,7 +48850,7 @@ auth.post("/callback/:provider", rateLimit({
     deviceKey: finalDeviceKey,
     needsEmergency,
     encryptionKey,
-    license
+    license: license2
   });
 });
 auth.post("/logout", (c2) => {
@@ -48155,7 +48871,7 @@ auth.get("/me", authMiddleware, async (c2) => {
   const repository = new EmergencyRepository(c2.env.DB);
   const isEmergencyConfirmed = await repository.isEmergencyConfirmed();
   const encryptionKey = !isEmergencyConfirmed ? c2.env.ENCRYPTION_KEY : void 0;
-  const license = !isEmergencyConfirmed ? c2.env.NODEAUTH_LICENSE : void 0;
+  const license2 = !isEmergencyConfirmed ? c2.env.NODEAUTH_LICENSE : void 0;
   const { generateAllDeviceKeys: generateAllDeviceKeys2, encryptWithRSAPublicKey: encryptWithRSAPublicKey2 } = await Promise.resolve().then(() => (init_crypto(), crypto_exports));
   const deviceKey = await generateAllDeviceKeys2(c2.env.OAUTH_ALLOWED_USERS, c2.env.JWT_SECRET || "");
   const publicKey = c2.req.header("X-Public-Key");
@@ -48171,7 +48887,7 @@ auth.get("/me", authMiddleware, async (c2) => {
     deviceKey: finalDeviceKey,
     needsEmergency: !isEmergencyConfirmed,
     encryptionKey,
-    license
+    license: license2
   });
 });
 auth.get("/webauthn/register/options", authMiddleware, async (c2) => {
@@ -48391,7 +49107,7 @@ auth.delete("/sessions/:id", authMiddleware, async (c2) => {
   await service.deleteSession(user.email || user.id, targetSessionId || "", currentSessionId);
   return new Response(null, { status: 204 });
 });
-auth.post("/extension-session", authMiddleware, rateLimit({
+auth.post("/extension-session", authMiddleware, proGateMiddleware("pairing_extension"), rateLimit({
   windowMs: 60 * 1e3,
   // 1分钟内限制触发
   max: 5
@@ -48432,7 +49148,7 @@ auth.post("/extension-session", authMiddleware, rateLimit({
     token
   });
 });
-auth.post("/pair-intent", authMiddleware, rateLimit({
+auth.post("/pair-intent", authMiddleware, proGateMiddleware("pairing_mobile"), rateLimit({
   windowMs: 60 * 1e3,
   // 1分钟内限制触发
   max: 5
@@ -48480,7 +49196,7 @@ auth.get("/pair-status", authMiddleware, async (c2) => {
 auth.post("/pair-confirm", rateLimit({
   windowMs: 60 * 1e3,
   max: 10
-}), async (c2) => {
+}), proGateMiddleware("pairing_mobile"), async (c2) => {
   const body = await c2.req.json().catch(() => ({}));
   const ticketId = body?.ticketId;
   let deviceId = body?.deviceId;
@@ -50056,7 +50772,7 @@ var ByosSyncService = class {
 
 // src/features/vault/vaultRoutes.ts
 var vault5 = new Hono3();
-var getService2 = (c2) => {
+var getService3 = (c2) => {
   const repo = new VaultRepository(c2.env.DB);
   return new VaultService(c2.env, repo);
 };
@@ -50075,7 +50791,7 @@ vault5.get("/", async (c2) => {
   const search = c2.req.query("search") || "";
   const category = c2.req.query("category") || "";
   const user = c2.get("user");
-  const service = getService2(c2);
+  const service = getService3(c2);
   const result = await service.getAccountsPaginated(user.email || user.id, page, limit, search, category);
   return c2.json({
     success: true,
@@ -50096,7 +50812,7 @@ vault5.post("/reorder", async (c2) => {
   if (!Array.isArray(ids)) {
     return c2.json({ success: false, error: "ids must be an array" }, 400);
   }
-  const service = getService2(c2);
+  const service = getService3(c2);
   await service.reorderAccounts(ids);
   return c2.json({ success: true });
 });
@@ -50106,7 +50822,7 @@ vault5.patch("/:id/sort-order", async (c2) => {
   if (typeof sortOrder !== "number") {
     return c2.json({ success: false, error: "sortOrder must be a number" }, 400);
   }
-  const service = getService2(c2);
+  const service = getService3(c2);
   await service.moveSingleItem(id, sortOrder);
   return c2.json({ success: true });
 });
@@ -50147,7 +50863,7 @@ vault5.delete("/trash_empty", async (c2) => {
 vault5.post("/", async (c2) => {
   const user = c2.get("user");
   const data = await c2.req.json();
-  const service = getService2(c2);
+  const service = getService3(c2);
   const item = await service.createAccount(user.email || user.id, data);
   return c2.json({ success: true, item });
 });
@@ -50155,20 +50871,20 @@ vault5.put("/:id", async (c2) => {
   const id = c2.req.param("id");
   const data = await c2.req.json();
   const user = c2.get("user");
-  const service = getService2(c2);
+  const service = getService3(c2);
   const item = await service.updateAccount(user.email || user.id, id, data);
   return c2.json({ success: true, item });
 });
 vault5.delete("/:id", async (c2) => {
   const id = c2.req.param("id");
-  const service = getService2(c2);
+  const service = getService3(c2);
   await service.deleteAccount(id);
   return c2.json({ success: true, message: "Deleted successfully" });
 });
 vault5.patch("/:id/increment", async (c2) => {
   const id = c2.req.param("id");
   const body = await c2.req.json().catch(() => ({}));
-  const service = getService2(c2);
+  const service = getService3(c2);
   try {
     const result = await service.incrementCounter(id, body.updatedAt);
     return c2.json({ success: true, ...result });
@@ -50181,7 +50897,7 @@ vault5.post("/batch-delete", async (c2) => {
   if (!Array.isArray(ids) || ids.length === 0) {
     return c2.json({ success: false, error: "ids must be a non-empty array" }, 400);
   }
-  const service = getService2(c2);
+  const service = getService3(c2);
   const result = await service.batchDeleteAccounts(ids);
   return c2.json({ success: true, count: result.count });
 });
@@ -50190,7 +50906,7 @@ vault5.post("/import", rateLimit({
   max: 5
 }), async (c2) => {
   const user = c2.get("user");
-  const service = getService2(c2);
+  const service = getService3(c2);
   const { content, type, password } = await c2.req.json();
   try {
     const result = await service.importAccounts(user.email || user.id, type, content, password);
@@ -50210,7 +50926,7 @@ vault5.post("/import/blizzard-net", rateLimit({
   if (!serial3 || !restoreCode) {
     return c2.json({ success: false, error: "serial_and_restore_code_required" }, 400);
   }
-  const service = getService2(c2);
+  const service = getService3(c2);
   try {
     const secret = await service.restoreBlizzardNetAccount(serial3, restoreCode, ssoToken);
     return c2.json({ success: true, secret });
@@ -50224,7 +50940,7 @@ vault5.post("/sync", async (c2) => {
   if (!Array.isArray(actions)) {
     return c2.json({ success: false, error: "actions must be an array" }, 400);
   }
-  const service = getService2(c2);
+  const service = getService3(c2);
   const results = await service.batchSync(user.email || user.id, actions);
   return c2.json({ success: true, results });
 });
@@ -61744,341 +62460,6 @@ tools.get("/server-time", (c2) => {
 });
 var toolsRoutes_default = tools;
 
-// src/shared/utils/health.ts
-var normalizeDomain = (domain) => {
-  let d2 = domain.trim().toLowerCase().replace(/^https?:\/\//, "").split(":")[0].split("/")[0].replace(/\/+$/, "");
-  if (d2 === "127.0.0.1" || d2 === "192.168.100.100") return "localhost";
-  return d2;
-};
-var validateLicense = async (license, currentHost) => {
-  if (!license) {
-    console.error("\u{1F6D1} [validateLicense]: license_missing");
-    return { success: false, message: "license_missing" };
-  }
-  try {
-    const clean2 = license.replace(/[^a-zA-Z0-9+/=]/g, "");
-    const decoded = atob(clean2);
-    const parts = decoded.split("|");
-    let domain;
-    let expiry;
-    let signatureBase64;
-    let dataToSign;
-    if (parts.length >= 5) {
-      const product = parts[0];
-      domain = parts[1];
-      const tier = parts[2];
-      expiry = parts[3];
-      signatureBase64 = parts[parts.length - 1];
-      if (product !== "nodeauth") {
-        console.error(`\u{1F6D1} [validateLicense]: product mismatch! expected 'nodeauth', got '${product}'`);
-        return { success: false, message: "license_product_mismatch" };
-      }
-      dataToSign = `${product}|${domain}|${tier}|${expiry}`;
-    } else if (parts.length === 4) {
-      domain = parts[0];
-      const tier = parts[1];
-      expiry = parts[2];
-      signatureBase64 = parts[3];
-      dataToSign = `${domain}|${tier}|${expiry}`;
-    } else if (parts.length === 3) {
-      domain = parts[0];
-      expiry = parts[1];
-      signatureBase64 = parts[2];
-      dataToSign = `${domain}|${expiry}`;
-    } else {
-      console.error(`\u{1F6D1} [validateLicense]: invalid parts count = ${parts.length}, decoded sample = ${decoded.substring(0, 30)}...`);
-      return { success: false, message: "license_invalid_format" };
-    }
-    const normDomain = normalizeDomain(domain);
-    const normHost = normalizeDomain(currentHost);
-    if (normDomain !== normHost) {
-      console.error("\u{1F6D1} [validateLicense]: domain mismatch!");
-      return { success: false, message: "license_domain_mismatch" };
-    }
-    if (Date.now() > parseInt(expiry)) {
-      console.error(`\u{1F6D1} [validateLicense]: license expired! expiry=${expiry}, now=${Date.now()}`);
-      return { success: false, message: "license_expired" };
-    }
-    if (!signatureBase64 || signatureBase64.length < 32) {
-      console.error(`\u{1F6D1} [validateLicense]: invalid signature base64 length=${signatureBase64?.length}`);
-      return { success: false, message: "license_invalid_signature" };
-    }
-    const PUBLIC_KEY_HEX = "7c3dfb50523e20b2d7df136631f1a46d5b21cf4fde0824bd6dcdfbdd00ea0a8c";
-    const sigBytes = Uint8Array.from(atob(signatureBase64), (c2) => c2.charCodeAt(0));
-    const dataBytes = new TextEncoder().encode(dataToSign);
-    try {
-      const publicKey = await crypto.subtle.importKey(
-        "raw",
-        new Uint8Array(PUBLIC_KEY_HEX.match(/.{1,2}/g).map((b2) => parseInt(b2, 16))),
-        { name: "Ed25519", namedCurve: "Ed25519" },
-        false,
-        ["verify"]
-      );
-      const isValid = await crypto.subtle.verify("Ed25519", publicKey, sigBytes, dataBytes);
-      if (!isValid) console.error("\u{1F6D1} [validateLicense]: crypto.subtle.verify returned false");
-      return isValid ? { success: true } : { success: false, message: "license_invalid_signature (native verify false)" };
-    } catch (cryptoError) {
-      console.log("\u2139\uFE0F [validateLicense]: crypto.subtle fallback -> @noble/curves lazy load due to:", cryptoError?.message || cryptoError);
-      try {
-        const { ed25519: ed255192 } = await Promise.resolve().then(() => (init_ed25519(), ed25519_exports));
-        const isValidFallback = ed255192.verify(sigBytes, dataBytes, PUBLIC_KEY_HEX);
-        if (!isValidFallback) console.error("\u{1F6D1} [validateLicense]: ed25519.verify fallback returned false");
-        return isValidFallback ? { success: true } : { success: false, message: "license_invalid_signature (noble verify false)" };
-      } catch (lazyLoadError) {
-        const errDetail = lazyLoadError?.stack || lazyLoadError?.message || String(lazyLoadError);
-        console.error("\u{1F6D1} [validateLicense Lazy Load Fallback Error]:", errDetail);
-        return { success: false, message: "license_invalid_signature" };
-      }
-    }
-  } catch (e2) {
-    const errDetail = e2?.stack || e2?.message || String(e2);
-    console.error("\u{1F6D1} [validateLicense Outer Format/Decode Error]:", errDetail);
-    return { success: false, message: "license_invalid_format" };
-  }
-};
-var runHealthCheck = async (env, requestUrl) => {
-  const issues = [];
-  const passedChecks = [];
-  const license = env.NODEAUTH_LICENSE || "";
-  let host = env.OAUTH_TELEGRAM_BOT_DOMAIN || "localhost";
-  if (requestUrl) {
-    try {
-      host = new URL(requestUrl).hostname;
-    } catch (e2) {
-    }
-  }
-  const licenseResult = await validateLicense(license, host);
-  if (!licenseResult.success) {
-    issues.push({
-      field: "NODEAUTH_LICENSE",
-      level: "critical",
-      message: licenseResult.message,
-      suggestion: "license_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("license_passed");
-  }
-  const encKey = env.ENCRYPTION_KEY || "";
-  if (!encKey || encKey.length < 32) {
-    issues.push({
-      field: "ENCRYPTION_KEY",
-      level: "critical",
-      message: "encryption_key_too_short",
-      suggestion: "encryption_key_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("encryption_key_passed");
-  }
-  const jwtSecret = env.JWT_SECRET || "";
-  if (!jwtSecret || jwtSecret.length < 32) {
-    issues.push({
-      field: "JWT_SECRET",
-      level: "critical",
-      message: "jwt_secret_too_short",
-      suggestion: "jwt_secret_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("jwt_secret_passed");
-  }
-  if (String(env.OAUTH_ALLOW_ALL).toLowerCase() === "true" || env.OAUTH_ALLOW_ALL === "1") {
-    issues.push({
-      field: "OAUTH_ALLOW_ALL",
-      level: "critical",
-      message: "oauth_allow_all_enabled",
-      suggestion: "oauth_allow_all_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("oauth_allow_all_passed");
-  }
-  const allowedUsers = env.OAUTH_ALLOWED_USERS || "";
-  if (!allowedUsers || allowedUsers.trim().length === 0) {
-    issues.push({
-      field: "OAUTH_ALLOWED_USERS",
-      level: "error",
-      message: "allowed_users_empty",
-      suggestion: "allowed_users_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("allowed_users_passed");
-  }
-  let hasAtLeastOneProvider = false;
-  const providerStatus = {
-    github: "none",
-    telegram: "none",
-    google: "none",
-    nodeloc: "none",
-    gitee: "none",
-    cloudflare: "none"
-  };
-  if (env.OAUTH_GITHUB_CLIENT_ID || env.OAUTH_GITHUB_CLIENT_SECRET || env.OAUTH_GITHUB_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_GITHUB_CLIENT_ID) missing.push("OAUTH_GITHUB_CLIENT_ID");
-    if (!env.OAUTH_GITHUB_CLIENT_SECRET) missing.push("OAUTH_GITHUB_CLIENT_SECRET");
-    if (!env.OAUTH_GITHUB_REDIRECT_URI) missing.push("OAUTH_GITHUB_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.github = "missing";
-      issues.push({
-        field: "OAUTH_GITHUB",
-        level: "error",
-        message: "github_config_incomplete",
-        suggestion: "github_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.github = "passed";
-    }
-  }
-  if (env.OAUTH_TELEGRAM_BOT_NAME || env.OAUTH_TELEGRAM_BOT_TOKEN || env.OAUTH_TELEGRAM_WEBHOOK_SECRET) {
-    const missing = [];
-    if (!env.OAUTH_TELEGRAM_BOT_NAME) missing.push("OAUTH_TELEGRAM_BOT_NAME");
-    if (!env.OAUTH_TELEGRAM_BOT_TOKEN) missing.push("OAUTH_TELEGRAM_BOT_TOKEN");
-    if (!env.OAUTH_TELEGRAM_WEBHOOK_SECRET) missing.push("OAUTH_TELEGRAM_WEBHOOK_SECRET");
-    if (missing.length > 0) {
-      providerStatus.telegram = "missing";
-      issues.push({
-        field: "OAUTH_TELEGRAM",
-        level: "error",
-        message: "telegram_config_incomplete",
-        suggestion: "telegram_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.telegram = "passed";
-    }
-  }
-  if (env.OAUTH_GOOGLE_CLIENT_ID || env.OAUTH_GOOGLE_CLIENT_SECRET || env.OAUTH_GOOGLE_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_GOOGLE_CLIENT_ID) missing.push("OAUTH_GOOGLE_CLIENT_ID");
-    if (!env.OAUTH_GOOGLE_CLIENT_SECRET) missing.push("OAUTH_GOOGLE_CLIENT_SECRET");
-    if (!env.OAUTH_GOOGLE_REDIRECT_URI) missing.push("OAUTH_GOOGLE_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.google = "missing";
-      issues.push({
-        field: "OAUTH_GOOGLE",
-        level: "error",
-        message: "google_config_incomplete",
-        suggestion: "google_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.google = "passed";
-    }
-  }
-  if (env.OAUTH_NODELOC_CLIENT_ID || env.OAUTH_NODELOC_CLIENT_SECRET || env.OAUTH_NODELOC_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_NODELOC_CLIENT_ID) missing.push("OAUTH_NODELOC_CLIENT_ID");
-    if (!env.OAUTH_NODELOC_CLIENT_SECRET) missing.push("OAUTH_NODELOC_CLIENT_SECRET");
-    if (!env.OAUTH_NODELOC_REDIRECT_URI) missing.push("OAUTH_NODELOC_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.nodeloc = "missing";
-      issues.push({
-        field: "OAUTH_NODELOC",
-        level: "error",
-        message: "nodeloc_config_incomplete",
-        suggestion: "nodeloc_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.nodeloc = "passed";
-    }
-  }
-  if (env.OAUTH_GITEE_CLIENT_ID || env.OAUTH_GITEE_CLIENT_SECRET || env.OAUTH_GITEE_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_GITEE_CLIENT_ID) missing.push("OAUTH_GITEE_CLIENT_ID");
-    if (!env.OAUTH_GITEE_CLIENT_SECRET) missing.push("OAUTH_GITEE_CLIENT_SECRET");
-    if (!env.OAUTH_GITEE_REDIRECT_URI) missing.push("OAUTH_GITEE_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.gitee = "missing";
-      issues.push({
-        field: "OAUTH_GITEE",
-        level: "error",
-        message: "gitee_config_incomplete",
-        suggestion: "gitee_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.gitee = "passed";
-    }
-  }
-  if (env.OAUTH_CLOUDFLARE_CLIENT_ID || env.OAUTH_CLOUDFLARE_CLIENT_SECRET || env.OAUTH_CLOUDFLARE_ORG_DOMAIN || env.OAUTH_CLOUDFLARE_REDIRECT_URI) {
-    const missing = [];
-    if (!env.OAUTH_CLOUDFLARE_CLIENT_ID) missing.push("OAUTH_CLOUDFLARE_CLIENT_ID");
-    if (!env.OAUTH_CLOUDFLARE_CLIENT_SECRET) missing.push("OAUTH_CLOUDFLARE_CLIENT_SECRET");
-    if (!env.OAUTH_CLOUDFLARE_ORG_DOMAIN) missing.push("OAUTH_CLOUDFLARE_ORG_DOMAIN");
-    if (!env.OAUTH_CLOUDFLARE_REDIRECT_URI) missing.push("OAUTH_CLOUDFLARE_REDIRECT_URI");
-    if (missing.length > 0) {
-      providerStatus.cloudflare = "missing";
-      issues.push({
-        field: "OAUTH_CLOUDFLARE",
-        level: "error",
-        message: "cloudflare_config_incomplete",
-        suggestion: "cloudflare_config_suggestion",
-        deploy_by_worker: "suggestion_deploy_by_worker",
-        deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-        deploy_by_docker: "suggestion_deploy_by_docker",
-        missingFields: missing
-      });
-    } else {
-      hasAtLeastOneProvider = true;
-      providerStatus.cloudflare = "passed";
-    }
-  }
-  if (!hasAtLeastOneProvider) {
-    issues.push({
-      field: "NO_OAUTH_PROVIDER",
-      level: "error",
-      message: "no_provider_configured",
-      suggestion: "no_provider_suggestion",
-      deploy_by_worker: "suggestion_deploy_by_worker",
-      deploy_by_gitaction: "suggestion_deploy_by_gitaction",
-      deploy_by_docker: "suggestion_deploy_by_docker"
-    });
-  } else {
-    passedChecks.push("oauth_provider_configured");
-  }
-  return {
-    passed: issues.length === 0,
-    status: issues.length === 0 ? "pass" : "fail",
-    issues,
-    passedChecks
-  };
-};
-
 // src/features/health/healthRoutes.ts
 var health = new Hono3();
 health.get("/health-check", async (c2) => {
@@ -62217,7 +62598,7 @@ app.use("/api/*", async (c2, next) => {
     return;
   }
   const { getRealRequestUrl: getRealRequestUrl2 } = await Promise.resolve().then(() => (init_request(), request_exports));
-  const securityResult = await runHealthCheck(c2.env, getRealRequestUrl2(c2));
+  const securityResult = await runHealthCheck(c2.env, getRealRequestUrl2(c2), { includeOptionalChecks: false });
   if (securityResult.status === "fail") {
     return c2.json({
       code: 403,
@@ -62236,6 +62617,7 @@ app.route("/api/backups", backupRoutes_default);
 app.route("/api/telegram", telegramRoutes_default);
 app.route("/api/tools", toolsRoutes_default);
 app.route("/api/oauth/wc-proxy", wcProxyRoutes_default);
+app.route("/api/license", licenseRoutes_default);
 app.all("/api/*", (c2) => {
   return c2.json({ success: false, error: "API Not Found" }, 404);
 });

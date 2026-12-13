@@ -6,8 +6,6 @@ English | [中文](README.CN.md)
 
 **High-security, Lightweight 2FA/TOTP management tool supporting Cloudflare Serverless and Docker on-premise deployment.**
 
-**Tailored for Digital Asset (Crypto) holders who demand extreme, absolute security.**
-
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat&logo=cloudflare)](https://workers.cloudflare.com/)
 [![Docker](https://img.shields.io/badge/Docker-Supported-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/nodeauth/nodeauth-worker)
 [![GitHub Actions](https://img.shields.io/badge/GitHub-Actions-181717?style=flat&logo=github)](https://github.com/nodeauth/nodeauth-worker/actions)
@@ -19,8 +17,10 @@ English | [中文](README.CN.md)
 
 ## 📖 Deployment
 
+Deploy free on Cloudflare Workers in 3 minutes, or launch quickly with Docker on your own server or NAS.
+
 - [Documentation Wiki](https://wiki.nodeauth.io)
-- [Purchase License Key](https://license.nextmatrix.app/byos)
+- [Get NodeAuth Pro License](https://license.nextmatrix.app/?product=nodeauth) *(Optional — activate inside your node to unlock end-to-end encrypted sync with Mobile Apps & Browser Extensions)*
 - [Paid Deployment Service ($9.99)](https://t.me/NodeAuthBot)
 
 ---
@@ -37,6 +37,8 @@ English | [中文](README.CN.md)
 
 ## 📱 Mobile Apps
 
+> Pair via QR code to enable end-to-end encrypted sync (**NodeAuth Pro** required).
+
 <table>
   <tr>
     <th align="left" width="210">Platform / Channel</th>
@@ -45,7 +47,7 @@ English | [中文](README.CN.md)
   </tr>
   <tr>
     <td><b>iOS / iPadOS</b></td>
-    <td><a href="https://apps.apple.com/cn/app/nodeauth/id6820337516"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/app-store.svg" width="18" height="18" align="absmiddle" alt="App Store" /></a>&nbsp; <a href="https://apps.apple.com/cn/app/nodeauth/id6820337516" style="text-decoration: none;"><b>App Store</b></a></td>
+    <td><a href="https://apps.apple.com/app/nodeauth/id6820337516"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/app-store.svg" width="18" height="18" align="absmiddle" alt="App Store" /></a>&nbsp; <a href="https://apps.apple.com/app/nodeauth/id6820337516" style="text-decoration: none;"><b>App Store</b></a></td>
     <td>Compatible with iPhone and iPad</td>
   </tr>
   <tr>
@@ -55,7 +57,7 @@ English | [中文](README.CN.md)
   </tr>
   <tr>
     <td><b>Android (Direct APK)</b></td>
-    <td><a href="https://github.com/nextmatrixllc/nodeauth/releases/latest/download/NodeAuth.apk"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/android.svg" width="18" height="18" align="absmiddle" alt="Android APK" /></a>&nbsp; <a href="https://github.com/nextmatrixllc/nodeauth/releases/latest/download/NodeAuth.apk" style="text-decoration: none;"><b>NodeAuth.apk</b></a></td>
+    <td><a href="https://release.nextmatrix.app/nodeauth/android/latest/NodeAuth.apk"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/android.svg" width="18" height="18" align="absmiddle" alt="Android APK" /></a>&nbsp; <a href="https://release.nextmatrix.app/nodeauth/android/latest/NodeAuth.apk" style="text-decoration: none;"><b>NodeAuth.apk</b></a></td>
     <td>Official standalone APK for Android devices</td>
   </tr>
 </table>
@@ -63,6 +65,8 @@ English | [中文](README.CN.md)
 ---
 
 ## 🧩 Browser Extensions
+
+> Authorize pairing to enable end-to-end encrypted sync and autofill (**NodeAuth Pro** required).
 
 <table>
   <tr>
@@ -82,8 +86,13 @@ English | [中文](README.CN.md)
   </tr>
   <tr>
     <td><b>Mozilla Firefox</b></td>
-    <td><a href="https://addons.mozilla.org/zh-CN/firefox/addon/nodeauth"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/firefox.svg" width="18" height="18" align="absmiddle" alt="Firefox Add-ons" /></a>&nbsp; <a href="https://addons.mozilla.org/zh-CN/firefox/addon/nodeauth" style="text-decoration: none;"><b>Firefox Add-ons</b></a></td>
+    <td><a href="https://addons.mozilla.org/firefox/addon/nodeauth"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/firefox.svg" width="18" height="18" align="absmiddle" alt="Firefox Add-ons" /></a>&nbsp; <a href="https://addons.mozilla.org/firefox/addon/nodeauth" style="text-decoration: none;"><b>Firefox Add-ons</b></a></td>
     <td>Official Firefox Add-ons</td>
+  </tr>
+  <tr>
+    <td><b>Apple Safari</b></td>
+    <td><a href="https://release.nextmatrix.app/nodeauth/safari/latest/NodeAuth-Safari.dmg"><img src="https://raw.githubusercontent.com/nextmatrixllc/nodeauth/main/assets/icons/safari.svg" width="18" height="18" align="absmiddle" alt="Apple Safari" /></a>&nbsp; <a href="https://release.nextmatrix.app/nodeauth/safari/latest/NodeAuth-Safari.dmg" style="text-decoration: none;"><b>macOS (.dmg)</b></a></td>
+    <td>Official Safari Web Extension for macOS (Standalone DMG)</td>
   </tr>
 </table>
 
