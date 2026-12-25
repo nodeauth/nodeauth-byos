@@ -26395,7 +26395,11 @@ var getPattern = (label, next) => {
   if (match2) {
     const cacheKey2 = `${label}#${next}`;
     if (!patternCache[cacheKey2]) {
-      if (match2[2]) patternCache[cacheKey2] = next && next[0] !== ":" && next[0] !== "*" ? [
+      if (match2[2]) patternCache[cacheKey2] = next === "" ? [
+        cacheKey2,
+        match2[1],
+        new RegExp(`^(?:${match2[2]})(?=/$)`)
+      ] : next && next[0] !== ":" && next[0] !== "*" ? [
         cacheKey2,
         match2[1],
         new RegExp(`^(?:${match2[2]})(?=/${next})`)
@@ -27554,7 +27558,7 @@ var Hono = class Hono2 {
       if (res) return res;
       await next();
     };
-    this.#addRoute("ALL", mergePath(path6, "*"), handler);
+    this.#addRoute("ALL", /(?:^|\/)\*$/.test(path6) ? path6 : mergePath(path6, "*"), handler);
     return this;
   }
   #addRoute(method, path6, handler, baseRoutePath) {
@@ -27573,7 +27577,13 @@ var Hono = class Hono2 {
     throw err;
   }
   #dispatch(request, executionCtx, env, method) {
-    if (method === "HEAD") return (async () => new Response(null, await this.#dispatch(request, executionCtx, env, "GET")))();
+    if (method === "HEAD") return (async () => {
+      const res = await this.#dispatch(request, executionCtx, env, "GET");
+      const headRes = new Response(null, res);
+      res.body?.cancel().catch(() => {
+      });
+      return headRes;
+    })();
     const path6 = this.getPath(request, { env });
     const matchResult = this.router.match(method, path6);
     const c2 = new Context(request, {
@@ -28045,7 +28055,7 @@ var Node3 = class Node4 {
           if (typeof pattern === "string") {
             if (pattern === "*" || part.startsWith(pattern.slice(0, -1))) {
               this.#pushHandlerSets(handlerSets, child, method, node.#params);
-              if (pattern === "*") {
+              if (pattern === "*" && part !== "") {
                 child.#params = params;
                 tempNodes.push(child);
               }

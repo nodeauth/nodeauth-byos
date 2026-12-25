@@ -19,8 +19,9 @@ English | [中文](README.CN.md)
 
 Deploy free on Cloudflare Workers in 3 minutes, or launch quickly with Docker on your own server or NAS.
 
-- [Documentation Wiki](https://wiki.nodeauth.io)
-- [Get NodeAuth Pro License](https://license.nextmatrix.app/?product=nodeauth) *(Optional — activate inside your node to unlock end-to-end encrypted sync with Mobile Apps & Browser Extensions)*
+- [Quick Deploy Wizard](https://tools.nodeauth.io/) *(Recommended — deploy free to Cloudflare step by step)*
+- [Documentation Wiki](https://wiki.nodeauth.io) *(Manual Cloudflare Workers & Docker / NAS guides)*
+- [Get NodeAuth Pro License](https://license.nextmatrix.app/?product=nodeauth) *(Optional — unlock sync with Mobile Apps & Browser Extensions)*
 - [Paid Deployment Service ($9.99)](https://t.me/NodeAuthBot)
 
 ---

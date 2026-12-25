@@ -1,6 +1,6 @@
 {
   "name": "nodeauth-backend-worker",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "description": "NodeAuth Backend Runtime Dependencies (Distribution Version)",
   "private": true,
   "type": "module",
@@ -16,8 +16,8 @@
     "dotenv": "17.4.1",
     "drizzle-orm": "0.45.2",
     "fast-xml-parser": "5.12.1",
-    "hono": "4.13.23",
-    "mysql2": "3.24.4",
+    "hono": "4.13.28",
+    "mysql2": "3.27.0",
     "node-cron": "4.2.1",
     "nodemailer": "10.2.1",
     "pg": "8.20.0",

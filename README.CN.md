@@ -21,8 +21,9 @@
 
 支持 3 分钟免费部署至 Cloudflare Workers，或通过 Docker 快速部署到自有服务器 / NAS。
 
-- [部署文档](https://wiki.nodeauth.io/cn/)
-- [获取 NodeAuth Pro 授权码](https://license.nextmatrix.app/?product=nodeauth)（可选，部署后在节点内在线激活，用于解锁移动端 App 与浏览器扩展端到端加密同步）
+- [快速部署向导](https://tools.nodeauth.io/cn/)（推荐，免费部署到 Cloudflare，全程分步引导）
+- [部署文档](https://wiki.nodeauth.io/cn/)（Cloudflare Workers 手动部署与 Docker / NAS 指南）
+- [获取 NodeAuth Pro 授权码](https://license.nextmatrix.app/?product=nodeauth)（可选，用于解锁移动端 App 与浏览器扩展数据同步）
 - [付费代部署 ($9.99)](https://t.me/NodeAuthBot)
 
 ---

@@ -48,6 +48,21 @@
 
   <script>
     (function () {
+      // 允许收录时（NODEAUTH_ROBOTS_ALLOWED=true）按首屏路径限定仅收录 /
+      try {
+        const robots = document.querySelector('meta[name="robots"]')
+        if (robots && robots.content === 'index, follow') {
+          if (window.location.pathname === '/') {
+            const link = document.createElement('link')
+            link.rel = 'canonical'
+            link.href = window.location.origin + '/'
+            document.head.appendChild(link)
+          } else {
+            robots.content = 'noindex, nofollow'
+          }
+        }
+      } catch (e) { }
+
       try {
         const savedTheme = localStorage.getItem('app_theme_mode')
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -141,7 +156,7 @@
       }
     }
   </style>
-  <script type="module" crossorigin src="/assets/index-DNwoheaK.js"></script>
+  <script type="module" crossorigin src="/assets/index-DapJhKeG.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/compression-utils-BzBbrBKd.js">
   <link rel="modulepreload" crossorigin href="/assets/pdf-utils-dRdNPLPO.js">
   <link rel="modulepreload" crossorigin href="/assets/vue-core-DW8rIolU.js">
@@ -149,7 +164,7 @@
   <link rel="modulepreload" crossorigin href="/assets/simplewebauthn-3qpiAaRi.js">
   <link rel="modulepreload" crossorigin href="/assets/tanstack-query-CWdaVIeG.js">
   <link rel="stylesheet" crossorigin href="/assets/element-plus-CqJ-3YyC.css">
-  <link rel="stylesheet" crossorigin href="/assets/index-iUO0KAcf.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-BOrHqgjA.css">
 <link rel="manifest" href="/manifest.webmanifest"></head>
 
 <body>
